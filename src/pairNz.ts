@@ -14,6 +14,8 @@ const roadOf = roads as unknown as Record<string, [number, number][]>;
 const PINE = { lat: -45.02619, lng: 168.65742 };
 const APEX = { lat: -45.024239, lng: 168.736879 };
 const ZQN = { lat: -45.0193, lng: 168.74344 };
+const HBA = { lat: -42.83659, lng: 147.50744 };
+const SYD = { lat: -33.94989, lng: 151.18197 };
 const HANGAR = { lat: -45.02514, lng: 168.73782 };
 const MILFORD_AIR = { lat: -44.67349, lng: 167.92393 };
 const CRUISE = { lat: -44.61902, lng: 167.86876 };
@@ -106,12 +108,40 @@ function pairDays(startIndex: number): DayPlan[] {
       address: '48 Hamilton Road',
     });
 
-  const arrive = day(startIndex, '2027-02-26', '周五', '晚上到皇后镇。不排景点', [
+  const arrive = day(startIndex, '2027-02-26', '周五', '11:25 霍巴特起飞，21:05 到皇后镇', [
+    place('p0226-hba', '霍巴特机场', 'airport', HBA, {
+      region: '霍巴特',
+      start_time: '11:25',
+      coord_source: '原方案',
+      tips: [
+        'QF1532 到悉尼 13:25，转 QF123，16:05 从悉尼起飞，21:05 到皇后镇。',
+        'Google 航班 2026-12-05 标价一人 604 澳元。当天能到的 7 班，平均大约 9 小时 7 分、642 澳元。这一班离这两组平均数最近。不含托运行李。',
+      ],
+      cost_quotes: [
+        quote(
+          '霍巴特→皇后镇，QF1532 转 QF123',
+          'AUD',
+          604,
+          1208,
+          true,
+          'Google 航班 2026-12-05，单程经济舱。当天到达的班次里，时长和价格都最靠近平均数',
+        ),
+      ],
+    }),
+    place('p0226-syd', '悉尼机场', 'airport', SYD, {
+      region: '悉尼',
+      start_time: '13:25',
+      coord_source: '原方案',
+      tips: ['停 2 小时 40 分。16:05 的 QF123 去皇后镇。'],
+    }),
     place('p0226-airport', '皇后镇机场', 'airport', ZQN, {
-      tips: ['晚上到。直达皇后镇，不进基督城。机票还没查，这一站不写价格。'],
+      start_time: '21:05',
+      tips: ['21:05 到。当晚住松木，不排景点。'],
     }),
     pine('p0226-pine', 'Pinewood Queenstown', ['住到 3 月 3 日早上。这五晚没有标价，不计入开销。']),
   ], [
+    { ...hop('e0226-hba', 'p0226-hba', 'p0226-syd', 'flight', 120, '飞机，澳航 QF1532，11:25–13:25，2 小时'), route_source: 'Google 航班 2026-12-05' },
+    { ...hop('e0226-syd', 'p0226-syd', 'p0226-airport', 'flight', 180, '飞机，澳航 QF123，16:05–21:05，3 小时'), route_source: 'Google 航班 2026-12-05' },
     hop('e0226-1', 'p0226-airport', 'p0226-pine', 'taxi', 14, '到松木。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
   ]);
 
@@ -304,6 +334,40 @@ export function applyPairNewZealand(itinerary: Itinerary): void {
   itinerary.cross_day_edges = (itinerary.cross_day_edges ?? []).filter(
     (edge) => live.has(edge.from) && live.has(edge.to),
   );
+  itinerary.cross_day_edges.push({
+    id: 'xd-pair-hba',
+    from: 'd20270220-n6',
+    to: 'p0226-hba',
+    type: 'primary',
+    transport_mode: 'taxi',
+    duration_minutes: 18,
+    distance_meters: 18500,
+    label: '2 月 21 日到 25 日没有安排。26 日去机场。OSRM：18.5 公里、18 分钟。车费没有标价',
+    route_source: 'OSRM 2026-12-05',
+    geometry: [
+      [147.33118, -42.88428],
+      [147.33207, -42.8813],
+      [147.33425, -42.87832],
+      [147.33398, -42.87269],
+      [147.33591, -42.86588],
+      [147.35228, -42.86364],
+      [147.35836, -42.86271],
+      [147.36923, -42.86077],
+      [147.37933, -42.85493],
+      [147.41222, -42.85583],
+      [147.41919, -42.85161],
+      [147.42378, -42.8414],
+      [147.44368, -42.83896],
+      [147.47154, -42.83502],
+      [147.48681, -42.83221],
+      [147.48766, -42.83288],
+      [147.49195, -42.83364],
+      [147.49426, -42.8355],
+      [147.5043, -42.83764],
+      [147.50523, -42.83819],
+      [147.50744, -42.83659],
+    ],
+  });
 }
 
 const PAIR_QUEENSTOWN: DigestStop = {
@@ -311,6 +375,7 @@ const PAIR_QUEENSTOWN: DigestStop = {
   country: '新西兰',
   when: '2 月 26 日–3 月 3 日',
   items: [
+    { icon: '✈️', text: '霍巴特转悉尼到皇后镇' },
     { icon: '🛩️', text: '米尔福德，酒店接' },
     { icon: '🚤', text: '鲨鱼快艇' },
     { icon: '🦘', text: '几维鸟园' },

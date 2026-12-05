@@ -187,21 +187,16 @@ function watchFor(party: PartySize) {
   if (party !== 2) return skyWatch;
   return {
     ...skyWatch,
-    features: skyWatch.features
-      .filter((feature) => feature.properties.id === 'gibbston-watch')
-      .map((feature) => ({
-        ...feature,
-        properties: { ...feature.properties, note: PAIR_GIBBSTON_NOTE },
-      })),
+    features: skyWatch.features.map((feature) =>
+      feature.properties.id === 'gibbston-watch'
+        ? { ...feature, properties: { ...feature.properties, note: PAIR_GIBBSTON_NOTE } }
+        : feature,
+    ),
   };
 }
 
-function parksFor(party: PartySize) {
-  if (party !== 2) return darkSky;
-  return {
-    ...darkSky,
-    features: darkSky.features.filter((feature) => feature.properties.id === 'gibbston'),
-  };
+function parksFor(_party: PartySize) {
+  return darkSky;
 }
 
 function extendSky(bounds: maplibregl.LngLatBounds, features: typeof darkSky.features, id?: string) {
@@ -829,9 +824,7 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
           {skyList ? (
             <div className="map-sky__list">
               <p className="map-sky__note">
-                {party === 2
-                  ? '这一版的夜空只标吉布斯顿。3 月 1 日晚上开车到这里看南天亮带。'
-                  : '上面两圈是离皇后镇最近的大概位置。下面是整份认证区，不拿来当这次的观测点。'}
+                上面两圈是离皇后镇最近的大概位置。下面是整份认证区，不拿来当这次的观测点。
               </p>
               {parks.features.map((feature) => (
                 <button
