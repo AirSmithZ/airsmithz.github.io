@@ -1,0 +1,331 @@
+import type { CostQuote, DayPlan, Itinerary, QuoteCurrency, TripEdge, TripNode } from './types';
+import { DIGEST_STOPS, type DigestStop } from './digest';
+import roads from './data/pairNzRoads.json';
+
+const roadOf = roads as unknown as Record<string, [number, number][]>;
+
+/**
+ * 两人这一版只换新西兰。澳洲和香港沿用 anzTrip.json。
+ * 四人那份不经过这里。
+ * 公里和分钟来自 2026-12-05 的 OSRM，钟点来自 out/新西兰/无自驾方案.md。
+ * 有标价的活动用原方案人均，两人是人均乘 2。没有标价的不写数字。
+ */
+
+const PINE = { lat: -45.02619, lng: 168.65742 };
+const APEX = { lat: -45.024239, lng: 168.736879 };
+const ZQN = { lat: -45.0193, lng: 168.74344 };
+const HANGAR = { lat: -45.02514, lng: 168.73782 };
+const MILFORD_AIR = { lat: -44.67349, lng: 167.92393 };
+const CRUISE = { lat: -44.61902, lng: 167.86876 };
+const SHARK = { lat: -45.03308, lng: 168.65979 };
+const KIWI = { lat: -45.02822, lng: 168.65687 };
+const CABLE = { lat: -45.02831, lng: 168.65612 };
+const LUGE = { lat: -45.02641, lng: 168.6496 };
+const PARK = { lat: -45.03633, lng: 168.66171 };
+const SKYDIVE = { lat: -44.72533, lng: 169.24734 };
+const TREE = { lat: -44.69492, lng: 169.13514 };
+const SEQUOIA = { lat: -44.69636, lng: 169.13514 };
+const GUNS = { lat: -44.79013, lng: 169.0824 };
+const CROWN = { lat: -44.99254, lng: 168.93857 };
+const ARROW = { lat: -44.93851, lng: 168.83212 };
+const GIBB = { lat: -45.03902, lng: 168.97816 };
+const OCTAGON = { lat: -45.8735341, lng: 170.5036534 };
+
+function quote(
+  item: string,
+  currency: QuoteCurrency,
+  perPerson: number | null,
+  party: number | null,
+  inTotal: boolean,
+  note?: string,
+): CostQuote {
+  return { item, currency, per_person: perPerson, party, in_total: inTotal, note };
+}
+
+function place(
+  id: string,
+  name: string,
+  category: TripNode['category'],
+  at: { lat: number; lng: number },
+  extra: Partial<TripNode> = {},
+): TripNode {
+  return {
+    id,
+    name,
+    category,
+    lat: at.lat,
+    lng: at.lng,
+    is_optional: false,
+    tips: [],
+    cost_quotes: [],
+    region: '皇后镇',
+    coord_confidence: 'high',
+    coord_source: '无自驾方案',
+    ...extra,
+  };
+}
+
+function hop(
+  id: string,
+  from: string,
+  to: string,
+  mode: TripEdge['transport_mode'],
+  minutes: number,
+  label: string,
+  meters?: number,
+): TripEdge {
+  return {
+    id,
+    from,
+    to,
+    type: 'primary',
+    transport_mode: mode,
+    duration_minutes: minutes,
+    distance_meters: meters,
+    label,
+    route_source: roadOf[id] || meters != null ? 'OSRM 2026-12-05' : '无自驾方案',
+    geometry: roadOf[id],
+  };
+}
+
+function day(
+  index: number,
+  date: string,
+  weekday: string,
+  label: string,
+  nodes: TripNode[],
+  edges: TripEdge[],
+): DayPlan {
+  return { day_index: index, date, weekday, label, region: '皇后镇', nodes, edges };
+}
+
+function pairDays(startIndex: number): DayPlan[] {
+  const pine = (id: string, name: string, tips: string[] = []): TripNode =>
+    place(id, name, 'hotel', PINE, {
+      tips,
+      address: '48 Hamilton Road',
+    });
+
+  const arrive = day(startIndex, '2027-02-26', '周五', '晚上到皇后镇。不排景点', [
+    place('p0226-airport', '皇后镇机场', 'airport', ZQN, {
+      tips: ['晚上到。直达皇后镇，不进基督城。机票还没查，这一站不写价格。'],
+    }),
+    pine('p0226-pine', 'Pinewood Queenstown', ['住到 3 月 3 日早上。这五晚没有标价，不计入开销。']),
+  ], [
+    hop('e0226-1', 'p0226-airport', 'p0226-pine', 'taxi', 14, '到松木。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
+  ]);
+
+  const milford = day(startIndex + 1, '2027-02-27', '周六', '飞米尔福德，酒店接。当天取消就改成逛镇', [
+    pine('p0227-pine', 'Pinewood Queenstown'),
+    place('p0227-milford', '米尔福德，酒店接', 'attraction', HANGAR, {
+      play: 'flight',
+      start_time: '10:00',
+      tips: [
+        '酒店接，不自己开去机库。沙蝇、防滑鞋、防水外套。',
+        '当天若取消，这一天改成逛镇，飞机改到 2 月 28 日。',
+      ],
+      cost_quotes: [quote('米尔福德固定翼往返', 'CNY', 2745, 5490, true, '原方案人均 2745 元。含船，不含午餐')],
+    }),
+    place('p0227-air', '米尔福德峡湾机场', 'airport', MILFORD_AIR, {
+      cost_quotes: [quote('含在米尔福德团费里', 'CNY', null, null, false)],
+    }),
+    place('p0227-boat', '峡湾游船', 'transit', CRUISE, {
+      cost_quotes: [quote('含在米尔福德团费里', 'CNY', null, null, false)],
+    }),
+    pine('p0227-back', '回到松木', ['当晚仍住松木。']),
+  ], [
+    hop('e0227-1', 'p0227-pine', 'p0227-milford', 'bus', 0, '酒店接。钟点在确认函上，不写时长'),
+    hop('e0227-2', 'p0227-milford', 'p0227-air', 'flight', 0, '固定翼去米尔福德。时长在确认函上'),
+    hop('e0227-3', 'p0227-air', 'p0227-boat', 'ferry', 0, '游船，含在团费里'),
+    hop('e0227-4', 'p0227-boat', 'p0227-back', 'flight', 0, '飞回皇后镇，酒店送回松木'),
+  ]);
+
+  const town = day(startIndex + 2, '2027-02-28', '周日', '逛镇，下午取车。米尔福德若改期，这一天改飞', [
+    pine('p0228-pine', 'Pinewood Queenstown', ['镇里这几项走路。27 日若取消，这一天改飞米尔福德，落地后再取车。']),
+    place('p0228-shark', '鲨鱼快艇', 'attraction', SHARK, {
+      play: 'speedboat',
+      tips: ['Hydro Attack。一人一条，水上 15 分钟。'],
+      cost_quotes: [quote('鲨鱼快艇', 'CNY', 715, 1430, true, '原方案人均 715 元')],
+    }),
+    place('p0228-kiwi', '几维鸟园', 'attraction', KIWI, {
+      play: 'animal',
+      tips: ['Brecon Street。原方案写着票价没写。'],
+      cost_quotes: [quote('票价没写，未计入', 'CNY', null, null, false)],
+    }),
+    place('p0228-cable', '天际线缆车', 'attraction', CABLE, {
+      play: 'cable',
+      tips: ['往返缆车加 3 圈滑板是一档。'],
+      cost_quotes: [quote('天际线缆车加 3 圈滑板', 'CNY', 350, 700, true, '原方案人均 350 元')],
+    }),
+    place('p0228-luge', '天际线滑板', 'attraction', LUGE, {
+      play: 'luge',
+      tips: ['3 圈，含在缆车那一档里。'],
+      cost_quotes: [quote('已计入天际线缆车加 3 圈滑板', 'CNY', null, null, false)],
+    }),
+    place('p0228-park', '皇后镇公园', 'attraction', PARK, {
+      play: 'city',
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    place('p0228-apex', 'Apex 皇后镇机场', 'transit', APEX, {
+      address: '32 Lucas Place',
+      tips: [
+        '27 日飞成的话，这天下午 17:29 前取车。柜台内取，或超时用密码锁盒。',
+        '这次两天的租金没有标价。中国驾照带原件和英文翻译。松木车位有限，先让他们留一个。',
+      ],
+    }),
+    pine('p0228-back', '开回松木'),
+  ], [
+    hop('e0228-1', 'p0228-pine', 'p0228-shark', 'walk', 9, '步行，9 分钟，直线 0.79 公里', 790),
+    hop('e0228-2', 'p0228-shark', 'p0228-kiwi', 'walk', 7, '步行，7 分钟，直线 0.59 公里', 590),
+    hop('e0228-3', 'p0228-kiwi', 'p0228-cable', 'walk', 1, '步行，1 分钟', 60),
+    hop('e0228-4', 'p0228-cable', 'p0228-luge', 'walk', 0, '缆车上山，含在缆车票里'),
+    hop('e0228-5', 'p0228-luge', 'p0228-park', 'walk', 12, '先回山脚，再步行 12 分钟', 990),
+    hop('e0228-6', 'p0228-park', 'p0228-apex', 'taxi', 12, '打车去取车。OSRM：松木一带到 Apex 8.4 公里、12 分钟。车费没有标价', 8400),
+    hop('e0228-7', 'p0228-apex', 'p0228-back', 'taxi', 11, '开车回松木。OSRM：8.4 公里、11 分钟', 8400),
+  ]);
+
+  const drive = day(startIndex + 3, '2027-03-01', '周一', '开车：跳伞、两棵树、14:00 靶场、吉布斯顿看银河', [
+    pine('p0301-pine', 'Pinewood Queenstown', ['07:20 出发。车上不放行李。']),
+    place('p0301-sky', '瓦纳卡跳伞', 'attraction', SKYDIVE, {
+      play: 'skydive',
+      start_time: '09:30',
+      address: '14 Mustang Lane',
+      duration_minutes: 180,
+      dwell_basis: 'stated',
+      dwell_note: '整场大约 3 小时',
+      tips: ['9:00 前到，9:30 开场。出发前 30 分钟打电话看天气，+64 3 442 8869。天气取消就改去看树，14:00 的靶场不动。'],
+      cost_quotes: [quote('瓦纳卡跳伞 9000 英尺', 'CNY', 1436, 2872, true, '原方案人均 1436 元')],
+    }),
+    place('p0301-tree', '瓦纳卡孤独的树', 'attraction', TREE, {
+      play: 'nature',
+      start_time: '12:41',
+      tips: ['湖边那棵柳树。免费。'],
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    place('p0301-sequoia', '瓦纳卡巨杉', 'attraction', SEQUOIA, {
+      play: 'nature',
+      tips: ['车站公园里。方案写离柳树大约 160 米，一起看，免费。'],
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    place('p0301-guns', 'Real Guns', 'attraction', GUNS, {
+      play: 'shoot',
+      start_time: '14:00',
+      end_time: '16:00',
+      address: '1081 Cardrona Valley Road',
+      duration_minutes: 120,
+      dwell_basis: 'stated',
+      dwell_note: '14:00–16:00',
+      tips: ['13:45 前到。已下的日期仍是 2027-02-25，要改到这一天，场次仍是 14:00。自己开车，不买班车。护照要带。进农场限速 30 公里。巴雷特现场另买，没有单价。'],
+      cost_quotes: [quote('Real Guns 基础射击', 'NZD', 169, 338, true, '原方案人均 169 纽元。不折成人民币')],
+    }),
+    place('p0301-crown', '皇冠山脉鞍部', 'attraction', CROWN, {
+      play: 'nature',
+      tips: ['停 15 分钟。这段路网时间不含这一停。'],
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    place('p0301-arrow', '箭镇', 'attraction', ARROW, {
+      play: 'city',
+      start_time: '17:20',
+      tips: ['可以吃饭。不吃就从靶场直开吉布斯顿，50.8 公里、58 分钟。'],
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    place('p0301-gibb', '吉布斯顿看银河', 'attraction', GIBB, {
+      play: 'stars',
+      start_time: '22:20',
+      end_time: '00:00',
+      address: '91 Gibbston Back Road',
+      duration_minutes: 100,
+      dwell_basis: 'stated',
+      dwell_note: '22:20–00:00',
+      tips: [
+        '这趟能开车到的最好一晚。南天亮带 22:20 到 00:00，大约 1 小时 40 分。00:00 月亮还在地平线下大约 5°，再留会发白。月出 00:40。银心这晚没有无月窗口。',
+        '停在路边，人留在公路上。朝南的山大约 20°，亮带在天顶附近。',
+      ],
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    pine('p0301-back', '开回松木', ['00:00 离开，大约 00:40 到。']),
+  ], [
+    hop('e0301-1', 'p0301-pine', 'p0301-sky', 'taxi', 84, '开车。OSRM：73.9 公里、84 分钟。另留 15 分钟给山路', 73900),
+    hop('e0301-2', 'p0301-sky', 'p0301-tree', 'taxi', 11, '开车。OSRM：10.4 公里、11 分钟', 10400),
+    hop('e0301-3', 'p0301-tree', 'p0301-sequoia', 'walk', 2, '步行大约 160 米。方案里的距离，不是路网'),
+    hop('e0301-4', 'p0301-sequoia', 'p0301-guns', 'taxi', 15, '开车。OSRM：13.9 公里、15 分钟', 13900),
+    hop('e0301-5', 'p0301-guns', 'p0301-crown', 'taxi', 29, '开车。OSRM：26.7 公里、29 分钟', 26700),
+    hop('e0301-6', 'p0301-crown', 'p0301-arrow', 'taxi', 27, '开车。OSRM：16.9 公里、27 分钟', 16900),
+    hop('e0301-7', 'p0301-arrow', 'p0301-gibb', 'taxi', 19, '开车。OSRM：19.0 公里、19 分钟', 19000),
+    hop('e0301-8', 'p0301-gibb', 'p0301-back', 'taxi', 38, '开车回松木。OSRM：33.4 公里、38 分钟', 33400),
+  ]);
+
+  const dunedin = day(startIndex + 4, '2027-03-02', '周二', '早上还车。但尼丁蓝企鹅，当天往返', [
+    pine('p0302-pine', 'Pinewood Queenstown'),
+    place('p0302-apex', 'Apex 还车', 'transit', APEX, {
+      start_time: '08:00',
+      address: '32 Lucas Place',
+      tips: ['柜台 08:00 开门。7:45 那班大巴在开门之前，不用。还完打车回市区上大巴，车费没有标价。'],
+    }),
+    place('p0302-penguin', '但尼丁蓝企鹅', 'attraction', OCTAGON, {
+      play: 'animal',
+      region: '但尼丁',
+      address: '50 The Octagon',
+      tips: [
+        '飞猪套餐 3，五小时，不含餐。集合在游客中心门外。页面没有写含皇后镇大巴。',
+        '团若 18:30 开始，大约 23:30 回到但尼丁市区。回程班次还没配。',
+      ],
+      cost_quotes: [quote('但尼丁套餐 3', 'CNY', 659, 1318, false, '飞猪页 659 元起。页面按 4 人写成 2636 元起。起价，不并进合计')],
+    }),
+    pine('p0302-back', '回到松木', ['当晚回到松木。大巴班次配好之前，不把回程写成已确认。']),
+  ], [
+    hop('e0302-1', 'p0302-pine', 'p0302-apex', 'taxi', 12, '开车去还车。OSRM：8.4 公里、12 分钟', 8400),
+    hop('e0302-2', 'p0302-apex', 'p0302-penguin', 'bus', 0, '打车回市区再坐大巴。班次还没配，不写公里和时长'),
+    hop('e0302-3', 'p0302-penguin', 'p0302-back', 'bus', 0, '大巴回皇后镇。班次还没配，不写公里和时长'),
+  ]);
+
+  const leave = day(startIndex + 5, '2027-03-03', '周三', '从皇后镇离开。机票还没查', [
+    pine('p0303-pine', 'Pinewood Queenstown', ['退房。']),
+    place('p0303-airport', '皇后镇机场', 'airport', ZQN, {
+      tips: ['从这里离开。机票还没查，不写航班，也不写价格。'],
+    }),
+  ], [
+    hop('e0303-1', 'p0303-pine', 'p0303-airport', 'taxi', 14, '去机场。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
+  ]);
+
+  return [arrive, milford, town, drive, dunedin, leave];
+}
+
+/** 删掉 2 月 21 日及以后的基督城、蒂卡波、自驾南岛，换上两人的皇后镇几天。 */
+export function applyPairNewZealand(itinerary: Itinerary): void {
+  const kept = itinerary.days.filter((item) => item.date < '2027-02-21');
+  const start = (kept[kept.length - 1]?.day_index ?? 0) + 1;
+  const added = pairDays(start);
+  const live = new Set(kept.flatMap((item) => item.nodes.map((node) => node.id)));
+  for (const item of added) {
+    for (const node of item.nodes) live.add(node.id);
+  }
+  itinerary.days = [...kept, ...added];
+  itinerary.cross_day_edges = (itinerary.cross_day_edges ?? []).filter(
+    (edge) => live.has(edge.from) && live.has(edge.to),
+  );
+}
+
+const PAIR_QUEENSTOWN: DigestStop = {
+  region: '皇后镇',
+  country: '新西兰',
+  when: '2 月 26 日–3 月 3 日',
+  items: [
+    { icon: '🛩️', text: '米尔福德，酒店接' },
+    { icon: '🚤', text: '鲨鱼快艇' },
+    { icon: '🦘', text: '几维鸟园' },
+    { icon: '🚠', text: '天际线缆车' },
+    { icon: '🛷', text: '天际线滑板' },
+    { icon: '🪂', text: '瓦纳卡跳伞' },
+    { icon: '🏞', text: '瓦纳卡的树' },
+    { icon: '🎯', text: 'Real Guns' },
+    { icon: '🌌', text: '吉布斯顿看银河' },
+    { icon: '🦘', text: '但尼丁蓝企鹅' },
+  ],
+};
+
+export function digestForParty(party: 2 | 4): DigestStop[] {
+  if (party === 4) return DIGEST_STOPS;
+  const beforeNz = DIGEST_STOPS.filter((stop) => stop.country !== '新西兰');
+  return [...beforeNz, PAIR_QUEENSTOWN];
+}

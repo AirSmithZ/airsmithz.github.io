@@ -67,6 +67,8 @@ export interface TripEdge {
   distance_meters?: number;
   label?: string;
   route_source?: string;
+  /** 路网折线，经度在前。没有就在两端之间画直线。 */
+  geometry?: [number, number][];
   depart_time?: string;
   arrive_time?: string;
 }
@@ -102,6 +104,9 @@ export interface Itinerary {
     locale?: string;
     warnings?: string[];
     expense_extras?: CostQuote[];
+    party?: PartySize;
+    /** 两人这一版还没换成自己的日子时，顶栏写这一句。 */
+    edition_note?: string;
   };
 }
 
@@ -116,6 +121,8 @@ export interface Doc {
 export type Scope = 'day' | 'all';
 export type PanelId = 'overview' | 'graph' | 'map' | 'cost';
 export type LayoutLock = 'auto' | 'portrait' | 'landscape';
+/** 两套行程。四人是现在这份，两人单独存，新西兰已换成皇后镇那几天。 */
+export type PartySize = 4 | 2;
 
 export interface EditorSession {
   token: number;
@@ -130,6 +137,7 @@ export interface UiState {
   panel: PanelId;
   selectedId: string | null;
   layoutLock: LayoutLock;
+  party: PartySize;
   editor: EditorSession | null;
 }
 

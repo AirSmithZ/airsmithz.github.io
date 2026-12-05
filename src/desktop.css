@@ -54,6 +54,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.desk__edition-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
 .desk__header-actions {
   display: flex;
   align-items: center;

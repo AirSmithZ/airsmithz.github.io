@@ -1,25 +1,32 @@
-import { DIGEST_STOPS } from '../digest';
+import type { PartySize } from '../types';
+import { digestForParty } from '../pairNz';
 
-export function DigestBoard() {
+export function DigestBoard({ party }: { party: PartySize }) {
+  const stops = digestForParty(party);
+  const segments = stops.filter((stop) => stop.region !== '成都').length;
   return (
     <section className="digest digest--stage" aria-label="概览" data-testid="digest-board">
       <div className="digest__sheet">
         <header className="digest__head">
           <p className="digest__kicker">
-            <span>21 天</span>
+            <span>{party === 2 ? '19 天' : '21 天'}</span>
             <span aria-hidden="true">·</span>
-            <span>9 段</span>
+            <span>{party === 2 ? `${segments} 段` : '9 段'}</span>
           </p>
           <div className="digest__mast">
             <h2>概览</h2>
             <p className="digest__lede">
-              <span>3 月 1 日 05:00 落到天府。</span>
+              {party === 2 ? (
+                <span>3 月 3 日从皇后镇离开。机票还没查。</span>
+              ) : (
+                <span>3 月 1 日 05:00 落到天府。</span>
+              )}
               <span>按当晚住下的地方分段。</span>
             </p>
           </div>
         </header>
         <ol className="digest__stops">
-          {DIGEST_STOPS.map((stop, index) => (
+          {stops.map((stop, index) => (
             <li key={stop.region} className={stop.region === '成都' ? 'is-quiet' : undefined} style={{ animationDelay: `${index * 40}ms` }}>
               <span className="digest__index" aria-hidden>
                 {String(index + 1).padStart(2, '0')}

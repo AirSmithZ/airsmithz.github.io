@@ -7,13 +7,15 @@ import maplibregl, {
   type SymbolLayerSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { DayPlan, TripEdge } from '../types';
+import type { DayPlan, PartySize, TripEdge } from '../types';
 import { nodeFace } from '../types';
 import { accuracyRing, buildMapModel, emptyCollection } from '../trip';
+import darkSky from '../data/nzDarkSky.json';
+import skyWatch from '../data/skyWatch.json';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
-function ToolIcon({ name }: { name: 'locate' | 'in' | 'out' | 'fit' | 'fold' | 'unfold' }) {
+function ToolIcon({ name }: { name: 'locate' | 'in' | 'out' | 'fit' | 'fold' | 'unfold' | 'sky' }) {
   const stroke = {
     fill: 'none',
     stroke: 'currentColor',
@@ -34,6 +36,7 @@ function ToolIcon({ name }: { name: 'locate' | 'in' | 'out' | 'fit' | 'fold' | '
       {name === 'fit' ? <path d="M3.5 6.5V3.5H6.5M11.5 3.5h3v3M14.5 11.5v3h-3M6.5 14.5h-3v-3" {...stroke} /> : null}
       {name === 'fold' ? <path d="M7 4.25 11.75 9 7 13.75" {...stroke} /> : null}
       {name === 'unfold' ? <path d="M11 4.25 6.25 9 11 13.75" {...stroke} /> : null}
+      {name === 'sky' ? <path d="M10.4 2.7a5.1 5.1 0 1 0 4.7 8.2 4 4 0 1 1-4.7-8.2Z" {...stroke} /> : null}
     </svg>
   );
 }
@@ -98,7 +101,121 @@ interface TripMapProps {
   crossEdges: TripEdge[];
   includeCross: boolean;
   selectedId: string | null;
+  party: PartySize;
   onSelect: (id: string) => void;
+}
+
+interface SkyHit {
+  id: string;
+  name: string;
+  kind: string;
+  kindZh: string;
+  year: number;
+  km2: number;
+  approx: boolean;
+  local: boolean;
+  note: string;
+  source: string;
+}
+
+const SKY_INK: Record<string, string> = {
+  reserve: '#7c6cff',
+  sanctuary: '#38bdf8',
+  park: '#34d399',
+  community: '#fbbf24',
+  core: '#f5f3ff',
+  galaxy: '#9eb6ff',
+  aurora: '#5eead4',
+};
+
+function skyFromProps(props: {
+  id: string;
+  name: string;
+  kind: string;
+  kind_zh: string;
+  year: number;
+  km2: number;
+  approx: number;
+  local?: number;
+  note: string;
+  source: string;
+}): SkyHit {
+  return {
+    id: props.id,
+    name: props.name,
+    kind: props.kind,
+    kindZh: props.kind_zh,
+    year: props.year,
+    km2: props.km2,
+    approx: props.approx === 1,
+    local: props.local === 1,
+    note: props.note,
+    source: props.source,
+  };
+}
+
+function readSky(feature: MapGeoJSONFeature): SkyHit | null {
+  const props = feature.properties;
+  if (!props || typeof props.id !== 'string' || typeof props.name !== 'string') return null;
+  return skyFromProps({
+    id: props.id,
+    name: props.name,
+    kind: typeof props.kind === 'string' ? props.kind : '',
+    kind_zh: typeof props.kind_zh === 'string' ? props.kind_zh : '',
+    year: Number(props.year),
+    km2: Number(props.km2),
+    approx: Number(props.approx),
+    local: Number(props.local),
+    note: typeof props.note === 'string' ? props.note : '',
+    source: typeof props.source === 'string' ? props.source : '',
+  });
+}
+
+function extendCoords(bounds: maplibregl.LngLatBounds, coords: unknown) {
+  if (!Array.isArray(coords)) return;
+  if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+    bounds.extend([coords[0] as number, coords[1] as number]);
+    return;
+  }
+  for (const child of coords) extendCoords(bounds, child);
+}
+
+const PAIR_GIBBSTON_NOTE =
+  '3 月 1 日 22:20 到 00:00 看南天亮带，大约 1 小时 40 分。人留在公路上。朝南的山大约 20°。银心这晚没有无月窗口。开车来，看完开回松木。';
+
+function watchFor(party: PartySize) {
+  if (party !== 2) return skyWatch;
+  return {
+    ...skyWatch,
+    features: skyWatch.features
+      .filter((feature) => feature.properties.id === 'gibbston-watch')
+      .map((feature) => ({
+        ...feature,
+        properties: { ...feature.properties, note: PAIR_GIBBSTON_NOTE },
+      })),
+  };
+}
+
+function parksFor(party: PartySize) {
+  if (party !== 2) return darkSky;
+  return {
+    ...darkSky,
+    features: darkSky.features.filter((feature) => feature.properties.id === 'gibbston'),
+  };
+}
+
+function extendSky(bounds: maplibregl.LngLatBounds, features: typeof darkSky.features, id?: string) {
+  for (const feature of features) {
+    if (id && feature.properties.id !== id) continue;
+    extendCoords(bounds, feature.geometry.coordinates);
+  }
+}
+
+function extendWatch(bounds: maplibregl.LngLatBounds, features: typeof skyWatch.features, id?: string) {
+  for (const feature of features) {
+    if (id && feature.properties.id !== id) continue;
+    extendCoords(bounds, feature.geometry.coordinates);
+  }
 }
 
 interface Fix {
@@ -107,7 +224,7 @@ interface Fix {
   accuracy: number;
 }
 
-export function TripMap({ active, days, atlas, crossEdges, includeCross, selectedId, onSelect }: TripMapProps) {
+export function TripMap({ active, days, atlas, crossEdges, includeCross, selectedId, party, onSelect }: TripMapProps) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -121,13 +238,22 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
   const [fix, setFix] = useState<Fix | null>(null);
   const [toolsOpen, setToolsOpen] = useState(true);
   const [leg, setLeg] = useState<MapLeg | null>(null);
+  const [skyOn, setSkyOn] = useState(true);
+  const [skyList, setSkyList] = useState(false);
+  const [sky, setSky] = useState<SkyHit | null>(null);
   const onLegRef = useRef<(next: MapLeg | null) => void>(() => {});
+  const onSkyRef = useRef<(next: SkyHit | null) => void>(() => {});
   const legShown = useRef<MapLeg | null>(null);
   const secure = typeof window !== 'undefined' && window.isSecureContext;
 
   onSelectRef.current = onSelect;
   onLegRef.current = setLeg;
+  onSkyRef.current = setSky;
 
+  const partyRef = useRef(party);
+  partyRef.current = party;
+  const parks = useMemo(() => parksFor(party), [party]);
+  const watches = useMemo(() => watchFor(party), [party]);
   const model = useMemo(
     () => buildMapModel(days, crossEdges, includeCross, selectedId, (node) => nodeFace(node).color, atlas ?? days),
     [days, atlas, crossEdges, includeCross, selectedId],
@@ -161,6 +287,129 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
 
     const mountLayers = () => {
       if (dead || map.getSource('nodes')) return;
+      map.addSource('dark-sky', { type: 'geojson', data: parksFor(partyRef.current), promoteId: 'id' });
+      map.addLayer({
+        id: 'dark-fill',
+        type: 'fill',
+        source: 'dark-sky',
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'kind'],
+            'reserve',
+            '#7c6cff',
+            'sanctuary',
+            '#38bdf8',
+            'park',
+            '#34d399',
+            'community',
+            '#fbbf24',
+            'core',
+            '#f5f3ff',
+            '#7c6cff',
+          ],
+          'fill-opacity': ['match', ['get', 'kind'], 'core', 0.1, 'community', 0.34, 0.24],
+        },
+      });
+      map.addLayer({
+        id: 'dark-line',
+        type: 'line',
+        source: 'dark-sky',
+        filter: ['!=', ['get', 'dash'], 1],
+        paint: {
+          'line-color': [
+            'match',
+            ['get', 'kind'],
+            'reserve',
+            '#c4b5fd',
+            'sanctuary',
+            '#7dd3fc',
+            'park',
+            '#6ee7b7',
+            '#c4b5fd',
+          ],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.4, 8, 2.2, 12, 3],
+          'line-opacity': 0.95,
+        },
+      });
+      map.addLayer({
+        id: 'dark-dash',
+        type: 'line',
+        source: 'dark-sky',
+        filter: ['==', ['get', 'dash'], 1],
+        paint: {
+          'line-color': ['match', ['get', 'kind'], 'community', '#fbbf24', '#f5f3ff'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.2, 8, 1.8, 12, 2.4],
+          'line-dasharray': [1.4, 1.1],
+          'line-opacity': 0.95,
+        },
+      });
+      map.addLayer({
+        id: 'dark-label',
+        type: 'symbol',
+        source: 'dark-sky',
+        layout: {
+          'text-field': [
+            'step',
+            ['zoom'],
+            ['case', ['==', ['get', 'kind'], 'reserve'], ['get', 'name'], ''],
+            5.2,
+            ['case', ['in', ['get', 'kind'], ['literal', ['reserve', 'sanctuary']]], ['get', 'name'], ''],
+            7.2,
+            ['case', ['==', ['get', 'kind'], 'community'], '', ['get', 'name']],
+            9,
+            ['get', 'name'],
+          ],
+          'text-font': LABEL_FONT,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 8, 13, 12, 14],
+          'text-max-width': 10,
+          'text-padding': 4,
+          'text-allow-overlap': false,
+          'text-optional': true,
+        },
+        paint: {
+          'text-color': '#f4f1ff',
+          'text-halo-color': 'rgba(12, 10, 28, 0.92)',
+          'text-halo-width': 1.3,
+        },
+      });
+      map.addSource('sky-watch', { type: 'geojson', data: watchFor(partyRef.current), promoteId: 'id' });
+      map.addLayer({
+        id: 'watch-fill',
+        type: 'fill',
+        source: 'sky-watch',
+        paint: {
+          'fill-color': ['match', ['get', 'kind'], 'aurora', '#5eead4', '#9eb6ff'],
+          'fill-opacity': 0.38,
+        },
+      });
+      map.addLayer({
+        id: 'watch-line',
+        type: 'line',
+        source: 'sky-watch',
+        paint: {
+          'line-color': ['match', ['get', 'kind'], 'aurora', '#99f6e4', '#dbe4ff'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.6, 12, 2.6],
+          'line-dasharray': [1.2, 0.8],
+        },
+      });
+      map.addLayer({
+        id: 'watch-label',
+        type: 'symbol',
+        source: 'sky-watch',
+        layout: {
+          'text-field': ['concat', ['get', 'name'], '\n', ['get', 'kind_zh']],
+          'text-font': LABEL_FONT,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 9, 13, 13, 15],
+          'text-max-width': 14,
+          'text-allow-overlap': true,
+        },
+        paint: {
+          'text-color': '#f8fafc',
+          'text-halo-color': 'rgba(7, 11, 16, 0.92)',
+          'text-halo-width': 1.4,
+        },
+      });
       map.addSource('lines-main', { type: 'geojson', data: emptyCollection(), promoteId: 'id' });
       map.addSource('lines-alt', { type: 'geojson', data: emptyCollection(), promoteId: 'id' });
       map.addLayer({
@@ -297,12 +546,21 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
           const id = nodeHit[0].properties?.id;
           if (typeof id === 'string') onSelectRef.current(id);
           onLegRef.current(null);
+          onSkyRef.current(null);
           return;
         }
         const lineHit = map.queryRenderedFeatures(event.point, { layers: lineLayers });
-        onLegRef.current(lineHit[0] ? readLeg(lineHit[0]) : null);
+        if (lineHit[0]) {
+          onLegRef.current(readLeg(lineHit[0]));
+          onSkyRef.current(null);
+          return;
+        }
+        const skyLayers = ['watch-fill', 'watch-line', 'dark-fill', 'dark-dash', 'dark-line'].filter((id) => map.getLayer(id));
+        const skyHit = skyLayers.length ? map.queryRenderedFeatures(event.point, { layers: skyLayers }) : [];
+        onLegRef.current(null);
+        onSkyRef.current(skyHit[0] ? readSky(skyHit[0]) : null);
       });
-      for (const id of [...nodeLayers, ...lineLayers]) {
+      for (const id of [...nodeLayers, ...lineLayers, 'watch-fill', 'watch-line', 'dark-fill', 'dark-line', 'dark-dash']) {
         map.on('mouseenter', id, () => {
           map.getCanvas().style.cursor = 'pointer';
         });
@@ -377,7 +635,11 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
     nodes.setData(model.points);
     mainSource.setData({ type: 'FeatureCollection', features: main });
     altSource.setData({ type: 'FeatureCollection', features: alt });
-  }, [model, ready]);
+    const parksSource = map.getSource('dark-sky') as GeoJSONSource | undefined;
+    const watchSource = map.getSource('sky-watch') as GeoJSONSource | undefined;
+    parksSource?.setData(parks);
+    watchSource?.setData(watches);
+  }, [model, ready, parks, watches]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -437,6 +699,31 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
       if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const visibility = skyOn ? 'visible' : 'none';
+    for (const id of ['dark-fill', 'dark-line', 'dark-dash', 'dark-label', 'watch-fill', 'watch-line', 'watch-label']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+    }
+  }, [skyOn, ready]);
+
+  function fitSky(id?: string) {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!skyOn) setSkyOn(true);
+    const bounds = new maplibregl.LngLatBounds();
+    const local = !id || watches.features.some((feature) => feature.properties.id === id);
+    if (local) extendWatch(bounds, watches.features, id);
+    else extendSky(bounds, parks.features, id);
+    if (bounds.isEmpty()) return;
+    map.fitBounds(bounds, {
+      padding: { top: 72, bottom: 88, left: 36, right: 72 },
+      maxZoom: id ? 13 : 11,
+      duration: 650,
+    });
+  }
 
   function fitTrip() {
     const map = mapRef.current;
@@ -511,7 +798,81 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
           {selected.name}
         </p>
       ) : null}
-      {leg ? (
+      {skyOn ? (
+        <section className="map-sky" aria-label="附近可看银河或极光的位置">
+          <div className="map-sky__bar">
+            <button type="button" className="map-sky__title" aria-expanded={skyList} onClick={() => setSkyList((open) => !open)}>
+              附近夜空
+            </button>
+            <button type="button" className="map-sky__go" onClick={() => fitSky()}>
+              看附近
+            </button>
+          </div>
+          <div className="map-sky__near">
+            {watches.features.map((feature) => (
+              <button
+                key={feature.properties.id}
+                type="button"
+                className="map-sky__item"
+                onClick={() => {
+                  setSky(skyFromProps(feature.properties));
+                  setLeg(null);
+                  fitSky(feature.properties.id);
+                }}
+              >
+                <span className="map-sky__dot" data-kind={feature.properties.kind} />
+                <span>{feature.properties.name}</span>
+                <span className="map-sky__kind">{feature.properties.kind_zh}</span>
+              </button>
+            ))}
+          </div>
+          {skyList ? (
+            <div className="map-sky__list">
+              <p className="map-sky__note">
+                {party === 2
+                  ? '这一版的夜空只标吉布斯顿。3 月 1 日晚上开车到这里看南天亮带。'
+                  : '上面两圈是离皇后镇最近的大概位置。下面是整份认证区，不拿来当这次的观测点。'}
+              </p>
+              {parks.features.map((feature) => (
+                <button
+                  key={feature.properties.id}
+                  type="button"
+                  className="map-sky__item"
+                  onClick={() => {
+                    setSky(skyFromProps(feature.properties));
+                    setLeg(null);
+                    fitSky(feature.properties.id);
+                  }}
+                >
+                  <span className="map-sky__dot" data-kind={feature.properties.kind} />
+                  <span>{feature.properties.name}</span>
+                  <span className="map-sky__kind">{feature.properties.kind_zh}</span>
+                </button>
+              ))}
+              {darkSky.omitted ? <p className="map-sky__note">{darkSky.omitted}</p> : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      {sky ? (
+        <article className="map-leg" style={{ '--leg-ink': SKY_INK[sky.kind] ?? '#c4b5fd' } as CSSProperties} aria-live="polite">
+          <div className="map-leg__top">
+            <p className="map-leg__kicker">
+              {sky.local ? `附近 · ${sky.kindZh}` : `${sky.kindZh} · ${sky.year}`}
+            </p>
+            <button type="button" className="map-leg__close" onClick={() => setSky(null)}>
+              关闭
+            </button>
+          </div>
+          <p className="map-leg__route">{sky.name}</p>
+          <p className="map-leg__meta">
+            {sky.local ? '大概一圈，不是边界' : `认证面积 ${sky.km2} km²${sky.approx ? ' · 这圈是近似' : ''}`}
+          </p>
+          <p className="map-leg__note map-leg__note--long">{sky.note}</p>
+          <p className="map-leg__note map-leg__note--long">{sky.source}</p>
+        </article>
+      ) : null}
+      {!sky && leg ? (
         <article className="map-leg" style={{ '--leg-ink': leg.ink } as CSSProperties} aria-live="polite">
           <div className="map-leg__top">
             <p className="map-leg__kicker">这一段</p>
@@ -560,6 +921,19 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
             </button>
             <button type="button" aria-label="看行程" title="看行程" onClick={fitTrip}>
               <ToolIcon name="fit" />
+            </button>
+            <button
+              type="button"
+              className={skyOn ? 'is-on' : ''}
+              aria-pressed={skyOn}
+              aria-label={skyOn ? '隐藏夜空标记' : '显示夜空标记'}
+              title={skyOn ? '隐藏夜空标记' : '显示夜空标记'}
+              onClick={() => {
+                setSkyOn((on) => !on);
+                if (skyOn) setSky(null);
+              }}
+            >
+              <ToolIcon name="sky" />
             </button>
           </>
         ) : null}

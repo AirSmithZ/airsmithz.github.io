@@ -3,6 +3,7 @@ import { capturePointer } from './compat';
 import { createPortal } from 'react-dom';
 import { actions, useTrip } from './store';
 import { formatTripSpan } from './trip';
+import { PartySwitch } from './components/PartySwitch';
 import { DayStrip } from './components/DayStrip';
 import { WeatherNotice } from './components/WeatherNotice';
 import { DigestBoard } from './components/DigestBoard';
@@ -176,9 +177,20 @@ export function DesktopApp() {
             <p className="desk__subtitle">
               {formatTripSpan(doc.itinerary.days)}
             </p>
+            {doc.itinerary.meta.edition_note ? (
+              <p className="desk__edition-note">{doc.itinerary.meta.edition_note}</p>
+            ) : null}
           </div>
         </div>
         <div className="desk__header-actions">
+          <PartySwitch
+            party={ui.party}
+            disabled={Boolean(ui.editor)}
+            onChoose={(next) => {
+              setMenu(false);
+              actions.setParty(next);
+            }}
+          />
           <div className="menu-wrap">
             <button
               type="button"
@@ -420,7 +432,7 @@ export function DesktopApp() {
           <WeatherNotice variant="desk" />
           <div className="desk__stage stage-view">
             <div className={`view view--front${stage === 'overview' ? '' : ' is-off'}`} data-testid="view-overview">
-              <DigestBoard />
+              <DigestBoard party={ui.party} />
             </div>
             <div className={`view view--front${stage === 'graph' ? '' : ' is-off'}`} data-testid="view-graph">
               {ui.scope === 'all' ? (
@@ -465,6 +477,7 @@ export function DesktopApp() {
                   crossEdges={crossEdges}
                   includeCross={ui.scope === 'all'}
                   selectedId={ui.selectedId}
+                  party={ui.party}
                   onSelect={pickNode}
                 />
               </Suspense>
@@ -504,7 +517,7 @@ export function DesktopApp() {
             <div className="modal-back modal-back--center">
               <div className="modal" role="dialog" aria-label="恢复初始行程">
                 <h2>恢复初始行程</h2>
-                <p>这台电脑上改过的站点会丢掉，换回 anzTrip.json 里的那一版。天数仍是原来的那些天。</p>
+                <p>{ui.party === 2 ? '两人' : '四人'}这一版在这台电脑上改过的站点会丢掉，换回最初写好的日子。</p>
                 <div className="btn-row">
                   <button
                     type="button"

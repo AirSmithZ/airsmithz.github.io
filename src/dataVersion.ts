@@ -3,12 +3,17 @@
  * 启动时若和 localStorage 的 anz-data-version 不一致，就清掉没被人手改过的内容缓存。
  * 界面偏好（侧栏宽度、总览列宽、当前天）不在这里。
  */
-export const DATA_VERSION = 28;
+export const DATA_VERSION = 32;
 
 const VERSION_KEY = 'anz-data-version';
 const MANUAL_KEY = 'anz-prep-manual';
 
+/** 改成按人数分键之前，行程存在这一条里。启动时并进四人那一档。 */
 export const DOC_KEY = 'anz-mobile-doc-v1';
+
+export function docKey(party: 4 | 2): string {
+  return `anz-mobile-doc-v1-${party}`;
+}
 
 const PREP_KINDS = ['todo', 'note', 'pack', 'app'] as const;
 export type PrepStorageKind = (typeof PREP_KINDS)[number];
@@ -69,21 +74,34 @@ let applied = false;
 export function ensureFreshSeed(): void {
   if (applied) return;
   try {
-    if (localStorage.getItem(VERSION_KEY) === String(DATA_VERSION)) {
-      applied = true;
-      return;
+    if (localStorage.getItem(VERSION_KEY) !== String(DATA_VERSION)) {
+      const manual = readManual();
+      for (const key of [DOC_KEY, docKey(4), docKey(2)]) {
+        const docRaw = localStorage.getItem(key);
+        if (docRaw != null && !docIsManual(docRaw)) localStorage.removeItem(key);
+      }
+      for (const kind of PREP_KINDS) {
+        if (!manual[kind]) localStorage.removeItem(PREP_KEYS[kind]);
+      }
+      for (const kind of PREP_KINDS) localStorage.removeItem(LEGACY_PREP_KEY[kind]);
+      localStorage.setItem(VERSION_KEY, String(DATA_VERSION));
     }
-    const manual = readManual();
-    const docRaw = localStorage.getItem(DOC_KEY);
-    if (docRaw == null || !docIsManual(docRaw)) localStorage.removeItem(DOC_KEY);
-    for (const kind of PREP_KINDS) {
-      if (!manual[kind]) localStorage.removeItem(PREP_KEYS[kind]);
-    }
-    for (const kind of PREP_KINDS) localStorage.removeItem(LEGACY_PREP_KEY[kind]);
-    localStorage.setItem(VERSION_KEY, String(DATA_VERSION));
+    moveLegacyDoc();
     applied = true;
   } catch {
     applied = false;
+  }
+}
+
+/** 旧的单份行程归到四人。两人那一档没有旧数据。 */
+function moveLegacyDoc(): void {
+  try {
+    const legacy = localStorage.getItem(DOC_KEY);
+    const four = docKey(4);
+    if (legacy && !localStorage.getItem(four)) localStorage.setItem(four, legacy);
+    if (legacy) localStorage.removeItem(DOC_KEY);
+  } catch {
+    // 搬不走就留在旧键上，下次再试。
   }
 }
 

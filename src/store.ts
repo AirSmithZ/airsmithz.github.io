@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { CostQuote, Doc, LayoutLock, PanelId, SaveNodeInput, Scope, UiState } from './types';
-import { DOC_KEY, ensureFreshSeed } from './dataVersion';
+import type { CostQuote, Doc, LayoutLock, PanelId, PartySize, SaveNodeInput, Scope, UiState } from './types';
+import { docKey, ensureFreshSeed } from './dataVersion';
 import {
   applyAddDay,
   applyDelete,
@@ -21,6 +21,7 @@ const defaultUi = (): UiState => ({
   panel: 'graph',
   selectedId: null,
   layoutLock: 'auto',
+  party: 4,
   editor: null,
 });
 
@@ -47,17 +48,15 @@ function docLooksValid(value: Doc | null): value is Doc {
   return Boolean(value && value.itinerary && Array.isArray(value.itinerary.days) && value.itinerary.days.length > 0);
 }
 
-function loadDoc(): { doc: Doc; storageOk: boolean } {
-  ensureFreshSeed();
-  const stored = readJson<Doc>(DOC_KEY);
+function loadEdition(party: PartySize): { doc: Doc; storageOk: boolean } {
+  const stored = readJson<Doc>(docKey(party));
   if (docLooksValid(stored)) return { doc: stored, storageOk: true };
-  const doc = seedDoc();
-  const storageOk = writeJson(DOC_KEY, doc);
+  const doc = seedDoc(party);
+  const storageOk = writeJson(docKey(party), doc);
   return { doc, storageOk };
 }
 
-function loadUi(doc: Doc): UiState {
-  const stored = readJson<Partial<UiState>>(UI_KEY);
+function loadUi(doc: Doc, stored: Partial<UiState> | null): UiState {
   const base = defaultUi();
   if (!stored) return base;
   const panel: PanelId =
@@ -69,21 +68,31 @@ function loadUi(doc: Doc): UiState {
     stored.layoutLock === 'portrait' || stored.layoutLock === 'landscape' || stored.layoutLock === 'auto'
       ? stored.layoutLock
       : 'auto';
+  const party: PartySize = stored.party === 2 ? 2 : 4;
   return {
     ...base,
     panel,
     scope,
     layoutLock,
+    party,
     dayIndex: clampDayIndex(doc, typeof stored.dayIndex === 'number' ? stored.dayIndex : 0),
     selectedId: typeof stored.selectedId === 'string' ? stored.selectedId : null,
     editor: null,
   };
 }
 
-const loaded = loadDoc();
-let doc = loaded.doc;
-let ui = loadUi(doc);
-let storageOk = loaded.storageOk;
+ensureFreshSeed();
+const storedUi = readJson<Partial<UiState>>(UI_KEY);
+const openingParty: PartySize = storedUi?.party === 2 ? 2 : 4;
+const opened = {
+  4: loadEdition(4),
+  2: loadEdition(2),
+};
+const editions: Record<PartySize, Doc> = { 4: opened[4].doc, 2: opened[2].doc };
+let party: PartySize = openingParty;
+let doc = editions[party];
+let ui = loadUi(doc, storedUi);
+let storageOk = opened[4].storageOk && opened[2].storageOk;
 let snapshot = { doc, ui, storageOk };
 
 const listeners = new Set<() => void>();
@@ -93,9 +102,14 @@ function emit(): void {
   listeners.forEach((listener) => listener());
 }
 
+function writeActive(): void {
+  editions[party] = doc;
+  storageOk = writeJson(docKey(party), doc);
+}
+
 function commitDoc(next: Doc): void {
   doc = next;
-  storageOk = writeJson(DOC_KEY, doc);
+  writeActive();
   writeJson(UI_KEY, ui);
   emit();
 }
@@ -149,6 +163,24 @@ export const actions = {
   setLayoutLock(layoutLock: LayoutLock) {
     commitUi({ ...ui, layoutLock });
   },
+  setParty(next: PartySize) {
+    if (next === party || ui.editor) return;
+    party = next;
+    doc = editions[party];
+    const selectedId =
+      ui.selectedId && doc.itinerary.days.some((day) => day.nodes.some((node) => node.id === ui.selectedId))
+        ? ui.selectedId
+        : null;
+    ui = {
+      ...ui,
+      party,
+      editor: null,
+      selectedId,
+      dayIndex: clampDayIndex(doc, ui.dayIndex),
+    };
+    if (!writeJson(UI_KEY, ui)) storageOk = false;
+    emit();
+  },
   beginCreate() {
     if (ui.editor) return;
     const dayIndex = clampDayIndex(doc, ui.dayIndex);
@@ -181,7 +213,7 @@ export const actions = {
   },
   saveNode(input: SaveNodeInput) {
     doc = applySave(doc, input);
-    storageOk = writeJson(DOC_KEY, doc);
+    writeActive();
     ui = {
       ...ui,
       editor: null,
@@ -205,7 +237,7 @@ export const actions = {
     const dayIndex = next.itinerary.days.length - 1;
     doc = next;
     ui = { ...ui, dayIndex, selectedId: null, scope: 'all', panel: ui.panel === 'cost' ? ui.panel : 'graph' };
-    storageOk = writeJson(DOC_KEY, doc);
+    writeActive();
     writeJson(UI_KEY, ui);
     emit();
     return dayIndex;
@@ -226,7 +258,7 @@ export const actions = {
   },
   deleteNode(nodeId: string) {
     doc = applyDelete(doc, nodeId);
-    storageOk = writeJson(DOC_KEY, doc);
+    writeActive();
     ui = {
       ...ui,
       editor: ui.editor?.nodeId === nodeId ? null : ui.editor,
@@ -242,9 +274,9 @@ export const actions = {
     commitDoc(applyExtras(doc, extras));
   },
   resetSeed() {
-    doc = seedDoc();
-    storageOk = writeJson(DOC_KEY, doc);
-    ui = { ...defaultUi(), layoutLock: ui.layoutLock };
+    doc = seedDoc(party);
+    writeActive();
+    ui = { ...defaultUi(), layoutLock: ui.layoutLock, party };
     writeJson(UI_KEY, ui);
     emit();
   },

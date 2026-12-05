@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { actions, useTrip } from './store';
 import { formatTripSpan } from './trip';
+import { PartySwitch } from './components/PartySwitch';
 import { DayStrip } from './components/DayStrip';
 import { WeatherNotice } from './components/WeatherNotice';
 import { DigestBoard } from './components/DigestBoard';
@@ -381,6 +382,15 @@ export function PhoneApp() {
             <p className="eyebrow">ANZ</p>
             <h1>澳新行程</h1>
             <small>{formatTripSpan(doc.itinerary.days)}</small>
+            <PartySwitch
+              party={ui.party}
+              disabled={Boolean(ui.editor)}
+              onChoose={(next) => {
+                setMenu(false);
+                actions.setParty(next);
+              }}
+            />
+            {doc.itinerary.meta.edition_note ? <p className="brand-note">{doc.itinerary.meta.edition_note}</p> : null}
           </div>
           {land ? <PanelTabs panel={ui.panel} onChoose={choosePanel} /> : null}
           {land && showScope ? <ScopeTabs scope={ui.scope} onChoose={chooseScope} /> : null}
@@ -545,7 +555,7 @@ export function PhoneApp() {
           <div className="stage-view">
             {land || !showScope ? null : <ScopeTabs rail scope={ui.scope} onChoose={chooseScope} />}
             <div className={`view view--front${ui.panel === 'overview' ? '' : ' is-off'}`} data-testid="view-overview">
-              <DigestBoard />
+              <DigestBoard party={ui.party} />
             </div>
             <div className={`view view--front${ui.panel === 'graph' ? '' : ' is-off'}`} data-testid="view-graph">
               <FlowBoard
@@ -574,6 +584,7 @@ export function PhoneApp() {
                   crossEdges={crossEdges}
                   includeCross={ui.scope === 'all'}
                   selectedId={ui.selectedId}
+                  party={ui.party}
                   onSelect={(id) => {
                     setSide(null);
                     actions.selectNode(id);
@@ -621,7 +632,7 @@ export function PhoneApp() {
       <PhoneDialog open={askReset} label="恢复初始行程" onClose={() => setAskReset(false)}>
         <div className="modal">
           <h2>恢复初始行程</h2>
-          <p>这台手机上改过的站点会丢掉，换回 anzTrip.json 里的那一版。天数仍是原来的那些天。</p>
+          <p>{ui.party === 2 ? '两人' : '四人'}这一版在这台手机上改过的站点会丢掉，换回最初写好的日子。</p>
           <div className="btn-row">
             <button
               type="button"

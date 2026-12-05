@@ -1,10 +1,12 @@
 import rawTrip from './data/anzTrip.json';
+import { applyPairNewZealand } from './pairNz';
 import {
   transportLabel,
   type CostQuote,
   type DayPlan,
   type Doc,
   type Itinerary,
+  type PartySize,
   type QuoteCurrency,
   type SaveNodeInput,
   type TransportMode,
@@ -40,12 +42,20 @@ export function hasCoords(node: Pick<TripNode, 'lat' | 'lng'>): boolean {
   return Number.isFinite(node.lat) && Number.isFinite(node.lng) && !(node.lat === 0 && node.lng === 0);
 }
 
-export function seedDoc(): Doc {
+/**
+ * 四人用 anzTrip.json 原文。两人从同一份分出来，只把 2 月 21 日以后的新西兰换成自己的排法。
+ */
+export function seedDoc(party: PartySize = 4): Doc {
   const itinerary = clone((rawTrip as { itinerary: Itinerary }).itinerary);
+  itinerary.meta = { ...itinerary.meta, party };
+  if (party === 2) {
+    itinerary.id = `${itinerary.id}-pair`;
+    applyPairNewZealand(itinerary);
+  }
   return {
     origin: 'seed',
     savedAt: '',
-    travelers: 4,
+    travelers: party,
     itinerary,
   };
 }
@@ -544,6 +554,7 @@ export function buildMapModel(
     if (placeKey(fromNode) === placeKey(toNode)) continue;
     const from = { lng: fromNode.lng, lat: fromNode.lat };
     const to = { lng: toNode.lng, lat: toNode.lat };
+    const road = edge.geometry && edge.geometry.length >= 2 ? edge.geometry : null;
     const stored = edge.distance_meters ?? 0;
     const geometric = Math.round(haversineMeters(fromNode.lat, fromNode.lng, toNode.lat, toNode.lng));
     const meters = stored > 0 ? stored : geometric;
@@ -566,7 +577,7 @@ export function buildMapModel(
       },
       geometry: {
         type: 'LineString',
-        coordinates: [
+        coordinates: road ?? [
           [from.lng, from.lat],
           [to.lng, to.lat],
         ],
