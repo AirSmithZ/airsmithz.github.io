@@ -5,11 +5,122 @@ import roads from './data/pairNzRoads.json';
 const roadOf = roads as unknown as Record<string, [number, number][]>;
 
 /**
- * 两人这一版只换新西兰。澳洲和香港沿用 anzTrip.json。
+ * 两人这一版换新西兰，并把霍巴特续住补到 2 月 26 日退房。
+ * 澳洲 2 月 20 日及以前、以及香港，仍沿用 anzTrip.json。
  * 四人那份不经过这里。
  * 公里和分钟来自 2026-12-05 的 OSRM，钟点来自 out/新西兰/无自驾方案.md。
  * 有标价的活动用原方案人均，两人是人均乘 2。没有标价的不写数字。
  */
+
+
+const WATERFRONT = { lat: -42.88437, lng: 147.33112 };
+
+const HOBART_STAY_NOTE =
+  '两人续住到 2 月 26 日退房，共 8 晚。官网直订 2026-12-11：2 成人 1 间 Studio Room，促销价 2048 澳元，含税费，未下单。最小的 Hotel Room 这几天不可订。停车另计，每晚 20 澳元。';
+
+function waterfront(id: string, name: string, tips: string[], quotes: CostQuote[] = [], costLabel?: string): TripNode {
+  const node: TripNode = {
+    id,
+    name,
+    category: 'hotel',
+    lat: WATERFRONT.lat,
+    lng: WATERFRONT.lng,
+    is_optional: false,
+    tips,
+    cost_quotes: quotes,
+    coord_confidence: 'high',
+    coord_source: '澳新行程整理',
+    region: '霍巴特',
+    address: '3 Brooke St',
+    photos: [
+      {
+        src: 'nodes/hobart-waterfront.webp',
+        alt: 'Hobart Waterfront Apartments',
+        credit: '参考图来自 Booking',
+      },
+    ],
+    dwell_basis: 'skip',
+    dwell_note: '不估停留：住处，不是一处游览',
+  };
+  if (costLabel) node.cost_label = costLabel;
+  return node;
+}
+
+/** 两人版：18–20 日仍住这一家，但旧的四人三晚人民币价换成 8 晚报价，只记在入住那一晚。 */
+function applyPairHobartStay(days: DayPlan[]): void {
+  for (const item of days) {
+    for (const node of item.nodes) {
+      if (node.id === 'd20270218-n6') {
+        node.tips = [
+          '入住，住到 2 月 26 日。' + HOBART_STAY_NOTE,
+          '18 日 08:05 到，入住从 14:00 开始，可以先寄存行李。',
+        ];
+        node.cost_label = '霍巴特公寓 8 晚，两人 2048 澳元';
+        node.cost_quotes = [
+          quote(
+            '霍巴特公寓 8 晚，Studio Room',
+            'AUD',
+            1024,
+            2048,
+            true,
+            HOBART_STAY_NOTE,
+          ),
+        ];
+      }
+      if (node.id === 'd20270219-n1' || node.id === 'd20270220-n1') {
+        node.tips = ['仍住 Hobart Waterfront Apartments，住到 2 月 26 日。', ...(node.tips ?? []).filter((tip) => !tip.startsWith('仍住'))];
+        node.cost_label = '已计入 2 月 18 日的 8 晚报价';
+        node.cost_quotes = [
+          quote('已计入 2 月 18 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2048 澳元记在入住当晚，这里不重复计入'),
+        ];
+      }
+    }
+  }
+}
+
+function hobartStayDays(startIndex: number): DayPlan[] {
+  const specs: Array<[string, string, string]> = [
+    ['2027-02-21', '周日', '续住霍巴特。当天活动还没定'],
+    ['2027-02-22', '周一', '续住霍巴特。当天活动还没定'],
+    ['2027-02-23', '周二', '续住霍巴特。当天活动还没定'],
+    ['2027-02-24', '周三', '续住霍巴特。当天活动还没定'],
+    ['2027-02-25', '周四', '续住霍巴特。当天活动还没定'],
+  ];
+  return specs.map(([date, weekday, label], offset) => {
+    const id = `p${date.slice(5).replace('-', '')}-stay`;
+    return {
+      day_index: startIndex + offset,
+      date,
+      weekday,
+      label,
+      region: '霍巴特',
+      nodes: [
+        waterfront(id, 'Hobart Waterfront Apartments', [
+          '仍住 Hobart Waterfront Apartments，住到 2 月 26 日。',
+          '当天活动还没定，不把草案写成已确认的安排。',
+          '这一晚已计入 2 月 18 日的 8 晚报价。',
+        ], [
+          quote('已计入 2 月 18 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2048 澳元记在入住当晚，这里不重复计入'),
+        ], '已计入 2 月 18 日的 8 晚报价'),
+      ],
+      edges: [],
+    };
+  });
+}
+
+function stayHop(id: string, from: string, to: string): TripEdge {
+  return {
+    id,
+    from,
+    to,
+    type: 'primary',
+    transport_mode: 'walk',
+    duration_minutes: 0,
+    distance_meters: 0,
+    label: '续住，不换住处',
+    route_source: 'estimate',
+  };
+}
 
 const PINE = { lat: -45.02619, lng: 168.65742 };
 const APEX = { lat: -45.024239, lng: 168.736879 };
@@ -321,30 +432,33 @@ function pairDays(startIndex: number): DayPlan[] {
   return [arrive, milford, town, drive, dunedin, leave];
 }
 
-/** 删掉 2 月 21 日及以后的基督城、蒂卡波、自驾南岛，换上两人的皇后镇几天。 */
+/** 删掉 2 月 21 日及以后的基督城、蒂卡波、自驾南岛，补上霍巴特续住，再接两人的皇后镇几天。 */
 export function applyPairNewZealand(itinerary: Itinerary): void {
   const kept = itinerary.days.filter((item) => item.date < '2027-02-21');
+  applyPairHobartStay(kept);
   const start = (kept[kept.length - 1]?.day_index ?? 0) + 1;
-  const added = pairDays(start);
-  const live = new Set(kept.flatMap((item) => item.nodes.map((node) => node.id)));
-  for (const item of added) {
-    for (const node of item.nodes) live.add(node.id);
-  }
-  itinerary.days = [...kept, ...added];
-  itinerary.cross_day_edges = (itinerary.cross_day_edges ?? []).filter(
-    (edge) => live.has(edge.from) && live.has(edge.to),
+  const hobart = hobartStayDays(start);
+  const added = pairDays(start + hobart.length);
+  const checkout = waterfront(
+    'p0226-stay',
+    'Hobart Waterfront Apartments',
+    [
+      '退房。公寓 10:00 前退房。11:25 起飞，按国际航班起飞前 3 小时，08:25 前到机场。',
+    ],
   );
-  itinerary.cross_day_edges.push({
-    id: 'xd-pair-hba',
-    from: 'd20270220-n6',
-    to: 'p0226-hba',
-    type: 'primary',
-    transport_mode: 'taxi',
-    duration_minutes: 18,
-    distance_meters: 18500,
-    label: '2 月 21 日到 25 日没有安排。26 日去机场。OSRM：18.5 公里、18 分钟。车费没有标价',
-    route_source: 'OSRM 2026-12-05',
-    geometry: [
+  added[0].nodes = [checkout, ...added[0].nodes];
+  added[0].edges = [
+    {
+      id: 'e0226-stay',
+      from: 'p0226-stay',
+      to: 'p0226-hba',
+      type: 'primary',
+      transport_mode: 'taxi',
+      duration_minutes: 18,
+      distance_meters: 18500,
+      label: '去机场。OSRM：18.5 公里、18 分钟。车费没有标价',
+      route_source: 'OSRM 2026-12-05',
+      geometry: [
       [147.33118, -42.88428],
       [147.33207, -42.8813],
       [147.33425, -42.87832],
@@ -367,7 +481,21 @@ export function applyPairNewZealand(itinerary: Itinerary): void {
       [147.50523, -42.83819],
       [147.50744, -42.83659],
     ],
-  });
+    },
+    ...added[0].edges,
+  ];
+  const live = new Set(kept.flatMap((item) => item.nodes.map((node) => node.id)));
+  for (const item of [...hobart, ...added]) {
+    for (const node of item.nodes) live.add(node.id);
+  }
+  itinerary.days = [...kept, ...hobart, ...added];
+  itinerary.cross_day_edges = (itinerary.cross_day_edges ?? []).filter(
+    (edge) => live.has(edge.from) && live.has(edge.to),
+  );
+  const stayIds = ['d20270220-n6', ...hobart.map((item) => item.nodes[0].id), 'p0226-stay'];
+  for (let i = 0; i < stayIds.length - 1; i += 1) {
+    itinerary.cross_day_edges.push(stayHop(`xd-pair-stay-${i + 1}`, stayIds[i], stayIds[i + 1]));
+  }
 }
 
 const PAIR_QUEENSTOWN: DigestStop = {
