@@ -1,4 +1,15 @@
 import type { CostQuote, DayPlan, Itinerary, QuoteCurrency, TripEdge, TripNode } from './types';
+import roads from './data/pairDiningRoads.json';
+
+const roadOf = roads as unknown as Record<string, DiningRoute>;
+
+interface DiningRoute {
+  profile: 'foot' | 'driving';
+  distance_meters: number;
+  duration_seconds: number;
+  geometry: [number, number][];
+  source: string;
+}
 
 /**
  * 两人版餐饮候选：把 IT-08 各城餐厅/小吃落成可选节点。
@@ -42,22 +53,45 @@ function food(
   };
 }
 
+/**
+ * 可选餐饮边：几何、距离、时长都取自 pairDiningRoads.json 里同一条 OSRM 查询结果，
+ * 步行用 routed-foot，跨海用 routed-car（只作路网参考，不是公交/渡轮轨迹）。
+ * 没有查询结果时不写几何，route_source 写明原因。
+ */
 function altWalk(
   id: string,
   from: string,
   to: string,
   label: string,
-  minutes = 0,
+  mode: TripEdge['transport_mode'] = 'walk',
 ): TripEdge {
+  const route = roadOf[id];
+  if (!route) {
+    return {
+      id,
+      from,
+      to,
+      type: 'alternative',
+      transport_mode: mode,
+      duration_minutes: 0,
+      label,
+      route_source: '未取到路网几何，留空',
+    };
+  }
+  const minutes = Math.max(1, Math.round(route.duration_seconds / 60));
+  const km = (route.distance_meters / 1000).toFixed(1);
+  const kind = route.profile === 'foot' ? '步行' : '驾车路网参考';
   return {
     id,
     from,
     to,
     type: 'alternative',
-    transport_mode: 'walk',
+    transport_mode: mode,
     duration_minutes: minutes,
-    label,
-    route_source: 'pair dining optional; geometry omitted pending OSRM',
+    distance_meters: route.distance_meters,
+    label: `${label}。OSRM ${kind}约 ${km} 公里、${minutes} 分钟`,
+    route_source: route.source,
+    geometry: route.geometry,
   };
 }
 
@@ -71,11 +105,12 @@ function addOptional(
   fromId: string,
   edgeId: string,
   edgeLabel: string,
+  mode: TripEdge['transport_mode'] = 'walk',
 ): void {
   if (day.nodes.some((n) => n.id === node.id)) return;
   day.nodes.push(node);
   if (!day.edges.some((e) => e.id === edgeId)) {
-    day.edges.push(altWalk(edgeId, fromId, node.id, edgeLabel));
+    day.edges.push(altWalk(edgeId, fromId, node.id, edgeLabel, mode));
   }
 }
 
@@ -110,7 +145,7 @@ function patchHongKong(days: DayPlan[]): void {
     }),
     'd20270208-n5',
     'e-p2-din-hk-adc',
-    '可选：尖沙咀天星码头一带步行/短途到佐敦澳洲牛奶公司',
+    '可选：尖沙咀天星码头步行到佐敦澳洲牛奶公司',
   );
 
   addOptional(
@@ -166,7 +201,7 @@ function patchHongKong(days: DayPlan[]): void {
     }),
     'd20270209-n1',
     'e-p2-din-hk-kungwo',
-    '可选：九龙站地铁到深水埗公和荳品厂',
+    '可选：九龙站步行到深水埗公和荳品厂',
   );
 
   addOptional(
@@ -222,17 +257,135 @@ function patchHongKong(days: DayPlan[]): void {
     '可选：九龙站到太子金华冰厅',
   );
 
-  // 次要备选 + 预算线索：挂在 2/8 星光大道 tips，不建节点
+  // 次要备选：能定位到可核对坐标的建成可选节点。2/8 晚九龙一侧，2/9 在港岛（中环 / 湾仔）。
+  const hkSecondary8: Array<[TripNode, string]> = [
+    [food('p2-din-hk-coconut', '椰汁大王', 'snack', '香港', 22.30585, 114.17059, {
+      address: '佐敦白加士街 89C 号地下（FeeHK）',
+      tips: ['鲜椰汁加花奶。', `${SOCIAL}：约 HK$20。`, '坐标：香港政府地址查询 ALS 对白加士街 89 号的门牌点；89C 与 89 号相邻。'],
+      cost_quotes: [quote('椰汁（未核实）', 'CNY', '社交约 HK$20；未核实')],
+      coord_confidence: 'medium',
+      coord_source: '香港 ALS 2026-12-17：89 Parkes Street（22.30585, 114.17059）；FeeHK 地址 89C',
+    }), '可选：尖沙咀天星码头到佐敦椰汁大王'],
+    [food('p2-din-hk-tungtat', '通达食店', 'snack', '香港', 22.3138681, 114.1707575, {
+      address: '油麻地碧街 48 号地铺（FeeHK）',
+      tips: ['咖喱鱼蛋，现金。', `${SOCIAL}：约 HK$15–20。`, '坐标：Nominatim 门牌 44–48 碧街。'],
+      cost_quotes: [quote('咖喱鱼蛋（未核实）', 'CNY', '社交约 HK$15–20；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 node 44–48 Pitt Street；FeeHK 地址核对',
+      place_id: 'osm:node:11251947452',
+    }), '可选：尖沙咀天星码头到油麻地通达食店'],
+    [food('p2-din-hk-kadorar', '加多娜面包店（嘉多娜餅店）', 'snack', '香港', 22.3138995, 114.1709924, {
+      name_en: 'Kadorar Bakery',
+      address: '油麻地碧街 54 号地下（嘉多娜官网门市）',
+      tips: ['布甸包下午出炉。文档写作“加多娜”，官网为嘉多娜餅店。', `${SOCIAL}。`],
+      cost_quotes: [quote('面包（未核实）', 'CNY', '社交价格未核实')],
+      coord_source: 'Nominatim 2026-12-17 POI Kadorar et Levain, 54 Pitt Street；官网门市核对',
+      place_id: 'osm:node:13255207101',
+    }), '可选：尖沙咀天星码头到油麻地嘉多娜'],
+    [food('p2-din-hk-sumkee', '深仔记茶餐厅', 'restaurant', '香港', 22.2975761, 114.1702970, {
+      address: '尖沙咀亚士厘道 29–39 号九龙中心大厦地下 A 号铺（卫生署）',
+      tips: ['烧腊滑蛋饭。', `${SOCIAL}：约 HK$70。`, '坐标：Nominatim 建筑「九龍中心 Kowloon Centre」亚士厘道 33 号，在 29–39 号范围内。'],
+      cost_quotes: [quote('茶餐厅（未核实）', 'CNY', '社交约 HK$70；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 way 693487469 九龍中心 33 Ashley Road；卫生署地址核对',
+      place_id: 'osm:way:693487469',
+    }), '可选：尖沙咀天星码头到亚士厘道深仔记'],
+    [food('p2-din-hk-bakehouse', 'Bakehouse（尖沙咀汉口道店）', 'snack', '香港', 22.2978593, 114.1711540, {
+      name_en: 'Bakehouse Tsim Sha Tsui',
+      address: 'G/F, 44 Hankow Road, Tsim Sha Tsui（Bakehouse 官网分店）',
+      tips: ['蛋挞。Bakehouse 有多分店，这里取九龙一侧的尖沙咀汉口道店。', `${SOCIAL}：约 HK$15。`],
+      cost_quotes: [quote('蛋挞（未核实）', 'CNY', '社交约 HK$15；未核实')],
+      coord_source: 'Nominatim 2026-12-17 POI Bakehouse 44 Hankow Road；官网分店核对',
+      place_id: 'osm:node:10880215911',
+    }), '可选：尖沙咀天星码头到 Bakehouse 汉口道店'],
+    [food('p2-din-hk-kungfu', '功夫点心（油麻地店）', 'restaurant', '香港', 22.3121276, 114.1703838, {
+      address: '油麻地砵兰街 10–16 号宜发大厦地下 B&C 铺（FeeHK）',
+      tips: ['晚餐备选，中等。文档未指定分店，取九龙一侧油麻地店。', `${SOCIAL}。`],
+      cost_quotes: [quote('点心（未核实）', 'CNY', '社交价格未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 way 694539973 宜發大廈 10–16 Portland Street；FeeHK 地址核对',
+      place_id: 'osm:way:694539973',
+    }), '可选：尖沙咀天星码头到油麻地功夫点心'],
+    [food('p2-din-hk-honba', 'Honba（本場 HONBA IZAKAYA）', 'restaurant', '香港', 22.3177849, 114.1699228, {
+      address: '旺角弥敦道 628 号琼华中心 16 楼（OpenRice）',
+      tips: ['烤肉放题，晚餐备选，中等偏上。', `${SOCIAL}：约 HK$80–100。`, '坐标：Nominatim 建筑「瓊華中心 King Wah Centre」628 号。'],
+      cost_quotes: [quote('烤肉放题（未核实）', 'CNY', '社交约 HK$80–100；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 way 316843232 瓊華中心；OpenRice 地址核对',
+      place_id: 'osm:way:316843232',
+    }), '可选：尖沙咀天星码头到旺角 Honba'],
+    [food('p2-din-hk-fungcho', '凤雏炖鸡', 'restaurant', '香港', 22.32121, 114.16919, {
+      address: '旺角弥敦道 726 号 10 楼（FeeHK）',
+      tips: ['晚餐备选，偏低。', `${SOCIAL}。`],
+      cost_quotes: [quote('炖鸡（未核实）', 'CNY', '社交价格未核实')],
+      coord_confidence: 'medium',
+      coord_source: '香港 ALS 2026-12-17：726 Nathan Road（22.32121, 114.16919）；FeeHK 地址核对',
+    }), '可选：尖沙咀天星码头到旺角凤雏炖鸡'],
+    [food('p2-din-hk-heshe', 'HeSheEat', 'snack', '香港', 22.3191374, 114.1712890, {
+      address: '旺角花园街 17 号（OSM）',
+      tips: ['牛角包雪糕，夜宵备注。', `${SOCIAL}。`],
+      cost_quotes: [quote('夜宵（未核实）', 'CNY', '社交价格未核实')],
+      place_id: 'osm:node:12038023830',
+    }), '可选：尖沙咀天星码头到旺角 HeSheEat'],
+  ];
+  for (const [node, label] of hkSecondary8) {
+    addOptional(d8, node, 'd20270208-n5', `e-${node.id}`, label);
+  }
+
+  const hkSecondary9: Array<[TripNode, string, TripEdge['transport_mode']]> = [
+    [food('p2-din-hk-lanfong', '兰芳园（中环）', 'restaurant', '香港', 22.28264, 114.1538, {
+      name_en: 'Lan Fong Yuen',
+      address: '中环结志街 2 号地铺（FeeHK）',
+      tips: ['丝袜奶茶 + 葱油鸡扒捞丁。', `${SOCIAL}：约 HK$50。`],
+      cost_quotes: [quote('茶餐厅（未核实）', 'CNY', '社交约 HK$50；未核实')],
+      place_id: 'osm:node:3493470992',
+    }), '可选：中环天星码头步行到兰芳园', 'walk'],
+    [food('p2-din-hk-kaukee', '九记牛腩', 'restaurant', '香港', 22.2842291, 114.1525371, {
+      name_en: 'Kau Kee',
+      address: '中环歌赋街 21 号地铺（OpenRice）',
+      tips: ['清汤牛腩面。', `${SOCIAL}：约 HK$60–70。`],
+      cost_quotes: [quote('牛腩面（未核实）', 'CNY', '社交约 HK$60–70；未核实')],
+      place_id: 'osm:node:4106961589',
+    }), '可选：中环天星码头步行到九记牛腩', 'walk'],
+    [food('p2-din-hk-singheung', '胜香园', 'restaurant', '香港', 22.284123, 114.1525359, {
+      name_en: 'Sing Heung Yuen',
+      address: '中环美轮街（OSM）；旅游发展局地址美轮街 2 号',
+      tips: ['番茄牛肉通心粉。', `${SOCIAL}：约 HK$50。`],
+      cost_quotes: [quote('茶餐厅（未核实）', 'CNY', '社交约 HK$50；未核实')],
+      place_id: 'osm:node:4106960593',
+    }), '可选：中环天星码头步行到胜香园', 'walk'],
+    [food('p2-din-hk-cdessert', '聪嫂甜品（C Dessert 湾仔）', 'snack', '香港', 22.27695, 114.17094, {
+      address: '湾仔庄士敦道 35–45 号利文楼地下 1D 号铺（OpenRice）',
+      tips: ['龙眼冰。在湾仔，不在中环。', `${SOCIAL}：约 HK$41。`],
+      cost_quotes: [quote('甜品（未核实）', 'CNY', '社交约 HK$41；未核实')],
+      coord_confidence: 'medium',
+      coord_source: '香港 ALS 2026-12-17：Newman House 35 Johnston Road（22.27695, 114.17094）；OpenRice 地址核对',
+    }), '可选：中环天星码头到湾仔聪嫂甜品', 'walk'],
+    [food('p2-din-hk-heekee', '喜记避风塘炒辣蟹', 'restaurant', '香港', 22.28004, 114.17968, {
+      name_en: 'Hee Kee Fried Crab Expert',
+      address: '湾仔谢斐道 379–389 号特丽楼地下 1–4 号（卫生署）',
+      tips: ['晚餐备选，偏高。', `${SOCIAL}。`],
+      cost_quotes: [quote('辣蟹（未核实）', 'CNY', '社交价格未核实')],
+      place_id: 'osm:node:629118678',
+    }), '可选：中环天星码头到湾仔喜记', 'walk'],
+  ];
+  for (const [node, label, mode] of hkSecondary9) {
+    addOptional(d9, node, 'd20270209-n4', `e-${node.id}`, label, mode);
+  }
+
   const star = d8.nodes.find((n) => n.id === 'd20270208-n4');
   if (star) {
+    const old = '两人版餐饮次要备选';
+    star.tips = (star.tips ?? []).filter((t) => !t.includes(old));
     appendTipOnce(
       star,
       [
-        '两人版餐饮次要备选（顺路才去，未建节点）：椰汁大王、通达食店、加多娜面包店、深仔记茶餐厅、Bakehouse 蛋挞、中环兰芳园/九记牛腩/胜香园、聪嫂甜品、喜记桥底辣蟹、功夫点心、Honba、凤雏炖鸡；夜宵 HeSheEat 牛角包雪糕。',
+        '两人版餐饮次要备选已建成可选节点：2/8 九龙一侧有椰汁大王、通达食店、嘉多娜、深仔记、Bakehouse 汉口道店、功夫点心油麻地店、Honba、凤雏炖鸡、HeSheEat；2/9 港岛有兰芳园、九记牛腩、胜香园、聪嫂甜品、喜记。',
+        'Bakehouse 与功夫点心有多分店，文档未指定，分别取尖沙咀汉口道店和油麻地店。',
         `香港社交预算线索（${SOCIAL}，不入 in_total）：餐饮两天约 CN¥280–420；市内交通 CN¥40–60；门票/娱乐 CN¥70–170；合计不含购物约 CN¥1,800–2,900。`,
         '实用：小吃摊常现金或八达通；分量小适合拼吃；部分茶餐厅收 10% 服务费。',
       ].join(' '),
-      '两人版餐饮次要备选',
+      '两人版餐饮次要备选已建成可选节点',
     );
   }
 
@@ -242,7 +395,7 @@ function patchHongKong(days: DayPlan[]): void {
         replaceTip(
           node,
           '社交餐饮预算只作城市备注',
-          '两人备注：香港只订 2/8 一晚；2/9 为离港 / 行李寄存，不生成第二晚住宿成本。主要餐饮候选已建可选节点；社交预算与次要备选仍只在备注。待酒店凭证复核。',
+          '两人备注：香港只订 2/8 一晚；2/9 为离港 / 行李寄存，不生成第二晚住宿成本。主要与次要餐饮候选已建可选节点；社交预算仍只在备注。待酒店凭证复核。',
         );
       }
     }
@@ -403,18 +556,55 @@ function patchSydney(days: DayPlan[]): void {
     '可选：公寓到 Darling Square Messina',
   );
 
+  const d15 = dayOn(days, '2027-02-15', '悉尼');
+  if (d15) {
+addOptional(
+      d15,
+      food('p2-din-syd-crown', 'Crown Hotel（Goulburn Street）', 'restaurant', '悉尼', -33.8782844, 151.2094542, {
+        name_en: 'Crown Hotel',
+        address: 'Elizabeth Street 与 Goulburn Street 交界，Sydney（Crown Hotel 官网）',
+        tips: [
+          '工作日午餐线索（2 月 15 日周一）：牛排配薯条 / 炸鸡排 / 炸鱼薯条。厨房打烊较早。',
+          `${SOCIAL}：约 AUD$15。`,
+          '悉尼另有 Surry Hills Cleveland Street 的同名 Crown Hotel，这里按官网地址取 Goulburn Street 这家。',
+        ],
+        cost_quotes: [quote('酒吧午餐（未核实）', 'AUD', '社交约 A$15；未核实')],
+        coord_source: 'Nominatim 2026-12-17 POI Crown Hotel, Goulburn Street node 10290515407；官网地址核对',
+        place_id: 'osm:node:10290515407',
+      }),
+      'd20270215-n1',
+      'e-p2-din-syd-crown',
+      '可选：公寓到 Crown Hotel',
+    );
+  
+    }
+
   if (d16) {
     const fish = d16.nodes.find((n) => n.id === 'p2-syd3-fish');
     if (fish) {
+      // 海鲜摊就在鱼市场内：建成可选节点，坐标沿用鱼市场节点的可核对坐标，同址不画边。
+      const seafoodId = 'p2-din-syd-fishfood';
+      if (!d16.nodes.some((n) => n.id === seafoodId)) {
+        d16.nodes.push(food(seafoodId, '悉尼鱼市场海鲜摊', 'snack', '悉尼', fish.lat, fish.lng, {
+          address: fish.address ?? '1 Bridge Road, Glebe',
+          tips: [
+            '生蚝、澳龙、炸鱼薯条等摊位，就在鱼市场内。',
+            `${SOCIAL}：生蚝一打约 A$15、整只澳龙约 A$60、炸鱼薯条约 A$16；人均约 A$20–70。`,
+            '与鱼市场游览节点同址，不另画路线。',
+          ],
+          cost_quotes: [quote('鱼市场海鲜（未核实）', 'AUD', '社交人均约 A$20–70；未核实')],
+          coord_confidence: fish.coord_confidence,
+          coord_source: `${fish.coord_source ?? '鱼市场节点'}；与 p2-syd3-fish 同址`,
+        }));
+      }
+      fish.tips = (fish.tips ?? []).filter((t) => !t.includes('鱼市场海鲜摊候选'));
       appendTipOnce(
         fish,
-        `鱼市场海鲜摊候选（${SOCIAL}）：生蚝一打约 A$15、整只澳龙约 A$60、炸鱼薯条约 A$16；人均约 A$20–70。与入场免费区分，不另建摊位节点。Crown Hotel 工作日午餐线索仅备注，厨房打烊较早。`,
-        '鱼市场海鲜摊候选',
+        '海鲜摊已另建可选节点「悉尼鱼市场海鲜摊」（同址）。摊位营业时间出行日复核。',
+        '海鲜摊已另建可选节点',
       );
-      replaceTip(
-        fish,
-        '餐饮消费只作备注',
-        '入场免费。海鲜摊消费见同节点餐饮 tips；摊位营业时间出行日复核。',
+      fish.tips = (fish.tips ?? []).map((t) =>
+        t.includes('餐饮消费只作备注') ? '入场免费。海鲜摊价格不固化，见「悉尼鱼市场海鲜摊」可选节点。' : t,
       );
     }
   }
@@ -436,24 +626,6 @@ function patchMelbourne(days: DayPlan[]): void {
   const d17 = dayOn(days, '2027-02-17', '墨尔本'); // 市区步行日（顺延后）
   const d18 = dayOn(days, '2027-02-18', '墨尔本'); // 大洋路
   if (!d17) return;
-
-  addOptional(
-    d17,
-    food('p2-din-mel-borek', 'The Borek Shop（女皇市场）', 'snack', '墨尔本', -37.8073881, 144.9573918, {
-      address: 'Queen Victoria Market（店在市场内；OSM 用市场坐标）',
-      tips: [
-        '土耳其卷：芝士菠菜 / 香辣羊肉。',
-        '市场：周二、周四 06:00–15:00，周五 06:00–17:00，周六 06:00–16:00，周日 09:00–16:00；周一、周三闭市。2027-02-17 周三闭市——若当天要去需改到周四/周末，节点仍挂在市区日作候选。',
-        `${SOCIAL}：约 AUD$6.50/个。`,
-      ],
-      cost_quotes: [quote('Borek（未核实）', 'AUD', '社交约 A$6.50；未核实')],
-      coord_confidence: 'medium',
-      coord_source: 'Nominatim 2026-12-17 Queen Victoria Market；摊位在市场内',
-    }),
-    'd20270216-n3',
-    'e-p2-din-mel-borek',
-    '可选：公寓到女皇市场 The Borek Shop（注意闭市日）',
-  );
 
   addOptional(
     d17,
@@ -489,6 +661,25 @@ function patchMelbourne(days: DayPlan[]): void {
     'e-p2-din-mel-shujinko',
     '可选：公寓到 Shujinko 拉面',
   );
+
+  if (d18) addOptional(
+    d18,
+    food('p2-din-mel-borek', 'The Borek Shop（女皇市场）', 'snack', '墨尔本', -37.8073881, 144.9573918, {
+      address: 'Queen Victoria Market（店在市场内；OSM 用市场坐标）',
+      tips: [
+        '土耳其卷：芝士菠菜 / 香辣羊肉。',
+        '市场：周二、周四 06:00–15:00，周五 06:00–17:00，周六 06:00–16:00，周日 09:00–16:00；周一、周三闭市。原挂 2 月 17 日周三闭市，已改挂 2 月 18 日周四（开门）。当天是大洋路一日团，7:30 酒店接、20:30 回城；市场周四 15:00 关门，只能在出发前或另找时间。',
+        `${SOCIAL}：约 AUD$6.50/个。`,
+      ],
+      cost_quotes: [quote('Borek（未核实）', 'AUD', '社交约 A$6.50；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 Queen Victoria Market；摊位在市场内',
+    }),
+    'd20270217-n1',
+    'e-p2-din-mel-borek',
+    '可选：酒店出发到女皇市场 The Borek Shop（周四开门；当天是大洋路团，需在出发前或另行安排）',
+  );
+
 
   if (d18) {
     addOptional(
