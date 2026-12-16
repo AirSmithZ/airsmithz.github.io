@@ -272,7 +272,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         coord_source: '澳新行程整理',
         tips: [
           '仍住 Absolute Collins。两人版墨尔本多一天菲利普岛团，退房改到 2 月 20 日。',
-          '今日抱团一日团，不按自驾写路线。运营商暂未确认；接送暂定酒店，市区内一般可接送。是否含门票待定。',
+          '今日抱团一日团，不按自驾写路线。接送暂定酒店接送（用户已确认口径），墨尔本市区内一般可接送。运营商与是否含门票未核实，不编造。',
         ],
         dwell_basis: 'skip',
         dwell_note: '不估停留：住处，不是一处游览',
@@ -281,8 +281,8 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         region: '墨尔本',
         address: 'Absolute Collins Apartments（暂定酒店接送；市区内一般可接送）',
         tips: [
-          '运营商暂未确认；集合/上下车暂定酒店接送，墨尔本市区内一般可接送。',
-          '发车时刻、是否含门票、取消政策以运营商为准，当前不编造。',
+          '集合/上下车暂定酒店接送（用户已确认口径），墨尔本市区内一般可接送。',
+          '发车时刻、是否含门票、取消政策未核实，当前不编造。',
           '坐标用 Absolute Collins 已有住宿坐标，不再用 Federation Square 占位。',
         ],
         coord_confidence: 'high',
@@ -329,7 +329,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         region: '墨尔本',
         coord_source: '澳新行程整理',
         tips: [
-          '团车返程按酒店接送送回 Absolute Collins。到达时刻待运营商确认。',
+          '团车返程按酒店接送送回 Absolute Collins。到达时刻未核实。',
         ],
         dwell_basis: 'skip',
         dwell_note: '不估停留：住处，不是一处游览',
@@ -410,16 +410,6 @@ function patchSydneyStay(days: DayPlan[]): void {
           ...(node.tips ?? []).filter((tip) => !tip.startsWith('仍住')),
         ];
       }
-      if (node.id === 'd20270216-s1') {
-        // after shift this node is on Melbourne travel day; tip still says 退房 for sydney
-        node.tips = [
-          ...(node.tips ?? []).map((tip) =>
-            tip.startsWith('退房') && !tip.includes('待出票凭证复核')
-              ? tip.replace('退房。', '退房。机票钟点未改写；日期已随两人版顺延，航班记录待出票凭证复核。')
-              : tip,
-          ),
-        ];
-      }
     }
   }
 }
@@ -439,33 +429,190 @@ function patchMelbourneStay(days: DayPlan[]): void {
           node.tips = ['仍住 Absolute Collins，住到 2 月 20 日。', ...tips];
         }
       }
-      if (node.id === 'd20270218-n1') {
-        node.tips = [
-          ...(node.tips ?? []).map((tip) =>
-            tip.startsWith('退房') && !tip.includes('待出票凭证复核')
-              ? tip.replace('退房。', '退房。机票钟点未改写；日期已随两人版顺延，航班记录待出票凭证复核。')
+    }
+  }
+}
+
+/** 日期顺延后，把跟着走的航班钟点与文案落到两人版（不改四人基线）。 */
+function annotateShiftedFlights(days: DayPlan[]): void {
+  for (const day of days) {
+    if (day.date === '2027-02-17' && day.region === '墨尔本') {
+      day.label = '06:00–07:35 飞墨尔本。市区步行';
+      for (const node of day.nodes) {
+        if (node.id === 'd20270216-s1') {
+          node.tips = [
+            '退房。06:00 起飞（捷星 JQ501），国内航班按起飞前 2 小时，04:00 前到机场。当天周三；凌晨火车在高峰（工作日 6:30–10:00）之前，按非高峰。',
+          ];
+        }
+        if (node.id === 'd20270216-s2') {
+          node.tips = (node.tips ?? []).map((tip) =>
+            tip.includes('这一趟按高峰')
+              ? tip
+                  .replace('这一趟按高峰 22.94 澳元。', '这一趟在凌晨、高峰之前，按非高峰计；具体票价以下单页为准。')
+                  .replace('这一趟按高峰', '这一趟在凌晨、高峰之前，按非高峰')
               : tip,
-          ),
-        ];
+          );
+        }
+        if (node.id === 'd20270216-s3') {
+          node.start_time = '06:00';
+          node.name = '悉尼机场';
+          node.tips = [
+            '06:00 捷星 JQ501 直飞墨尔本图拉马林，07:35 到。Kayak 2026-12-16 性价比首选（页面 1 位乘客，USD）：单人约 59 美元。未出票。',
+            '旧行程 JQ511 09:35–11:10 的人民币价不沿用为 JQ501 确认价；本班未计入已确认总额。',
+          ];
+          node.cost_label = '悉尼→墨尔本 JQ501，Kayak 约 USD 59/人，未计入';
+          node.cost_quotes = [
+            {
+              item: '悉尼→墨尔本，捷星 JQ501',
+              currency: 'AUD',
+              per_person: null,
+              party: null,
+              in_total: false,
+              note: 'Kayak 2026-12-16：单人约 USD 59（页面 1 位乘客）。未出票，不计入已确认总额。旧班次 JQ511 的人民币价不沿用。',
+            },
+          ];
+        }
+        if (node.id === 'd20270216-n1') {
+          node.start_time = '07:35';
+          node.tips = (node.tips ?? []).map((tip) =>
+            tip.startsWith('11:10 落地') ? tip.replace('11:10 落地', '07:35 落地') : tip,
+          );
+          if (!(node.tips ?? []).some((t) => t.includes('07:35'))) {
+            node.tips = ['07:35 落地，15:00 前算半天。市区这一圈从公寓出发。', ...(node.tips ?? []).filter((t) => !t.includes('落地'))];
+          }
+        }
+      }
+      for (const edge of day.edges) {
+        if (edge.id === 'e-d20270216-s3-d20270216-n1' || (edge.from === 'd20270216-s3' && edge.to === 'd20270216-n1')) {
+          edge.label = '飞机，捷星 JQ501，06:00–07:35，1 小时 35 分';
+        }
+      }
+    }
+
+    if (day.date === '2027-02-20' && day.region === '霍巴特') {
+      for (const node of day.nodes) {
+        if (node.id === 'd20270218-n1') {
+          node.tips = [
+            '退房。06:50 起飞（捷星 JQ701），按起飞前 2 小时，04:50 前到机场。SkyBus 4:00 起有车。航班日期已按 2 月 20 日复核（Kayak 2026-12-16），未出票。',
+          ];
+        }
+        if (node.id === 'd20270218-n4') {
+          const tips = (node.tips ?? []).filter((t) => !t.includes('Kayak 2026-12-16 复核同班'));
+          if (!tips.some((t) => t.includes('Kayak 2026-12-16'))) {
+            tips.push(
+              'Kayak 2026-12-16 按 2 月 20 日复核同班：JQ701 06:50–08:05，单人约 77 美元（页面 1 位乘客）。与行程一致。未出票。',
+            );
+          }
+          node.tips = tips;
+        }
       }
     }
   }
 }
 
-function annotateShiftedFlights(days: DayPlan[]): void {
+function mapTips(node: TripNode, fn: (tip: string) => string): void {
+  node.tips = (node.tips ?? []).map(fn);
+}
+
+/** 两人版顺延后，把基线里错位的日期/星期/航线标签改对；不改四人基线原文。 */
+function fixStalePairTexts(days: DayPlan[]): void {
   for (const day of days) {
     for (const node of day.nodes) {
-      if (node.id === 'd20270216-s3') {
-        node.tips = [
-          ...(node.tips ?? []),
-          'Kayak 2026-12-16 性价比参考（SYD→MEL 图拉马林）：捷星 JQ501 06:00–07:35 直飞，单人约 59 美元（页面 1 位乘客）。现行程仍写 JQ511 09:35–11:10；是否改早班待定。未出票。',
-        ];
+      // 凯恩斯到达：落地 13:30，不是 8:20
+      if (node.id === 'd20270210-n5') {
+        mapTips(node, (tip) => tip.replace('8:20 落地在这个时段里', '13:30 落地在这个时段里'));
+        for (const q of node.cost_quotes ?? []) {
+          if (q.note?.includes('2 月 21 日去机场')) {
+            q.note = q.note.replace('2 月 21 日去机场改出租车', '2 月 14 日去机场改出租车');
+          }
+        }
       }
-      if (node.id === 'd20270218-n4') {
-        node.tips = [
-          ...(node.tips ?? []),
-          'Kayak 2026-12-16 复核同班：JQ701 06:50–08:05，单人约 77 美元（页面 1 位乘客）。与现行程一致。未出票。',
-        ];
+      if (node.id === 'd20270210-n4' && node.cost_label?.includes('悉尼→凯恩斯')) {
+        node.cost_label = '香港经悉尼→凯恩斯机票（价记在前一天），人均 533 元';
+      }
+
+      // 2/12 替补日：出海日是 2/11；后续固定项是 13 日袋鼠谷、14 日飞悉尼
+      if (node.id === 'd20270212-n1') {
+        mapTips(node, (tip) => {
+          if (!tip.includes('18 日的船') && !tip.includes('古堡仍放在')) return tip;
+          return '仍住 Aveline。11 日的船如果取消，这一天改出海，节点与 11 日相同，从公寓出发再走回公寓。13 日袋鼠谷与 14 日飞悉尼早班没有可改日。船能开的话，人留在公寓，没有别的节点。';
+        });
+        node.tips = (node.tips ?? []).filter((t) => !t.includes('勘误线索'));
+      }
+
+      if (node.id === 'd20270214-n4' && node.cost_label?.includes('霍巴特→悉尼')) {
+        node.cost_label = '凯恩斯→悉尼机票，人均 509.25 元';
+      }
+
+      // 墨尔本 SkyBus：两人版 2/17 进城、2/20 去机场
+      if (node.id === 'd20270216-n2') {
+        mapTips(node, (tip) =>
+          tip.includes('2 月 12 日去机场')
+            ? tip.replace('2 月 12 日去机场仍用这张来回票', '2 月 20 日去机场仍用这张来回票')
+            : tip,
+        );
+        node.tips = (node.tips ?? []).filter((t) => !t.includes('勘误线索'));
+        for (const q of node.cost_quotes ?? []) {
+          if (q.note?.includes('2 月 10 日进城') || q.item?.includes('SkyBus')) {
+            q.note = (q.note ?? '')
+              .replace('2 月 10 日进城，2 月 12 日去机场用同一张来回票', '2 月 17 日进城，2 月 20 日去机场用同一张来回票')
+              .replace('2 月 10 日进城，2 月 12 日去机场', '2 月 17 日进城，2 月 20 日去机场');
+          }
+        }
+      }
+
+      // 墨尔本飞霍巴特日：SkyBus 来回票归属
+      if (node.id === 'd20270218-n3') {
+        if (node.cost_label?.includes('2 月 10 日')) {
+          node.cost_label = '已计入 2 月 17 日墨尔本 SkyBus 来回票';
+        }
+        for (const q of node.cost_quotes ?? []) {
+          if (q.item.includes('2 月 10 日') || (q.note ?? '').includes('2 月 10 日')) {
+            q.item = q.item.replace('2 月 10 日墨尔本 SkyBus 来回票', '2 月 17 日墨尔本 SkyBus 来回票');
+            q.note = (q.note ?? '').replace(/2 月 10 日/g, '2 月 17 日');
+          }
+        }
+      }
+
+      // 霍巴特 SkyBus：2/20 进城、2/28 去机场
+      if (node.id === 'd20270218-n5') {
+        for (const q of node.cost_quotes ?? []) {
+          if (q.note?.includes('2 月 12 日进城') || q.note?.includes('2 月 15 日去机场')) {
+            q.note = q.note
+              .replace('2 月 12 日进城，2 月 15 日去机场用同一张来回票', '2 月 20 日进城，2 月 28 日去机场用同一张来回票')
+              .replace('2 月 12 日进城，2 月 15 日去机场', '2 月 20 日进城，2 月 28 日去机场');
+          }
+        }
+      }
+
+      // 大洋路日：实际周四
+      if (node.id === 'd20270217-n1') {
+        mapTips(node, (tip) =>
+          tip.includes('从周四改到周三')
+            ? '当天周四。飞猪页面的班期按 2 月 18 日再核。'
+            : tip,
+        );
+      }
+
+      // 塔斯曼巡航：实际周日
+      if (node.id === 'd20270219-n2') {
+        mapTips(node, (tip) =>
+          tip.includes('从周日改到周五')
+            ? '当天周日。分享里的班期按 2 月 21 日再核。'
+            : tip,
+        );
+      }
+
+      // 清掉已直接改正的「勘误线索」提示
+      if ((node.tips ?? []).some((t) => t.includes('8:20') || t.includes('18 日的船') || t.includes('2 月 12 日去机场'))) {
+        // already rewritten above where needed
+      }
+      node.tips = (node.tips ?? []).filter((t) => !t.includes('勘误线索'));
+    }
+
+    for (const edge of day.edges) {
+      if (edge.label?.includes('喀斯喀特改在 2 月 18 日')) {
+        edge.label = edge.label.replace('喀斯喀特改在 2 月 18 日', '喀斯喀特改在 2 月 20 日');
       }
     }
   }
@@ -500,15 +647,6 @@ function annotatePairNotes(days: DayPlan[]): void {
           node.tips = [...(node.tips ?? []), tip];
         }
       }
-      if ((node.tips ?? []).some((t) => t.includes('8:20') || t.includes('18 日的船') || t.includes('2 月 12 日去机场'))) {
-        const tip = '基线日期文字待航班/订单凭证复核（勘误线索）；本轮未改共享基线钟点。';
-        if (!(node.tips ?? []).some((t) => t.includes('勘误线索'))) {
-          node.tips = [...(node.tips ?? []), tip];
-        }
-      }
-    }
-    if (day.region === '悉尼' && day.nodes.some((n) => n.id.startsWith('p2-syd3') || n.id.startsWith('d20270214') || n.id.startsWith('d20270215'))) {
-      // city dining note once on hotel nodes
     }
   }
 
@@ -529,12 +667,14 @@ function annotatePairNotes(days: DayPlan[]): void {
         if (!(hotel.tips ?? []).some((t) => t.includes('餐饮候选'))) {
           hotel.tips = [
             ...(hotel.tips ?? []),
-            '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐是否含餐待运营商。不固化社交价格。',
+            '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐/门票是否含在团费里未核实。不固化社交价格。',
           ];
         }
       }
     }
   }
+
+  fixStalePairTexts(days);
 }
 
 function reconnectCrossDay(itinerary: Itinerary, sydneyDay: DayPlan, philDay: DayPlan): void {

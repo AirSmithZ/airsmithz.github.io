@@ -662,22 +662,23 @@ function patchMelbourne(days: DayPlan[]): void {
     '可选：公寓到 Shujinko 拉面',
   );
 
-  if (d18) addOptional(
-    d18,
+  const d19 = dayOn(days, '2027-02-19', '墨尔本'); // 菲利普岛；周五市场开门
+  if (d19) addOptional(
+    d19,
     food('p2-din-mel-borek', 'The Borek Shop（女皇市场）', 'snack', '墨尔本', -37.8073881, 144.9573918, {
       address: 'Queen Victoria Market（店在市场内；OSM 用市场坐标）',
       tips: [
         '土耳其卷：芝士菠菜 / 香辣羊肉。',
-        '市场：周二、周四 06:00–15:00，周五 06:00–17:00，周六 06:00–16:00，周日 09:00–16:00；周一、周三闭市。原挂 2 月 17 日周三闭市，已改挂 2 月 18 日周四（开门）。当天是大洋路一日团，7:30 酒店接、20:30 回城；市场周四 15:00 关门，只能在出发前或另找时间。',
+        '市场：周二、周四 06:00–15:00，周五 06:00–17:00，周六 06:00–16:00，周日 09:00–16:00；周一、周三闭市。已改挂 2 月 19 日周五（开门）。当天是菲利普岛一日团，企鹅归巢在傍晚；人上午仍在市区、接送暂定酒店，Borek 仅作出发前可选。',
         `${SOCIAL}：约 AUD$6.50/个。`,
       ],
       cost_quotes: [quote('Borek（未核实）', 'AUD', '社交约 A$6.50；未核实')],
       coord_confidence: 'medium',
       coord_source: 'Nominatim 2026-12-17 Queen Victoria Market；摊位在市场内',
     }),
-    'd20270217-n1',
+    'p2-phil-hotel',
     'e-p2-din-mel-borek',
-    '可选：酒店出发到女皇市场 The Borek Shop（周四开门；当天是大洋路团，需在出发前或另行安排）',
+    '可选：出发前到女皇市场 The Borek Shop（周五开门；菲利普岛日团，仅出发前）',
   );
 
 
@@ -705,7 +706,7 @@ function patchMelbourne(days: DayPlan[]): void {
         replaceTip(
           node,
           '餐饮候选',
-          '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐是否含餐待运营商。不固化社交价格。',
+          '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐/门票是否含在团费里未核实。不固化社交价格。',
         );
       }
     }
