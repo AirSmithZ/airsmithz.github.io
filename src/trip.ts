@@ -1,4 +1,5 @@
 import rawTrip from './data/anzTrip.json';
+import { applyPairAustralia } from './pairAustralia';
 import { applyPairNewZealand } from './pairNz';
 import {
   transportLabel,
@@ -43,13 +44,14 @@ export function hasCoords(node: Pick<TripNode, 'lat' | 'lng'>): boolean {
 }
 
 /**
- * 四人用 anzTrip.json 原文。两人从同一份分出来，只把 2 月 21 日以后的新西兰换成自己的排法。
+ * 四人用 anzTrip.json 原文。两人从同一份分出来：先 applyPairAustralia，再把顺延后的新西兰换成自己的排法。
  */
 export function seedDoc(party: PartySize = 4): Doc {
   const itinerary = clone((rawTrip as { itinerary: Itinerary }).itinerary);
   itinerary.meta = { ...itinerary.meta, party };
   if (party === 2) {
     itinerary.id = `${itinerary.id}-pair`;
+    applyPairAustralia(itinerary);
     applyPairNewZealand(itinerary);
   }
   return {

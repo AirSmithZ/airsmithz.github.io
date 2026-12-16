@@ -9,7 +9,7 @@ export function DigestBoard({ party }: { party: PartySize }) {
       <div className="digest__sheet">
         <header className="digest__head">
           <p className="digest__kicker">
-            <span>{party === 2 ? '19 天' : '21 天'}</span>
+            <span>{party === 2 ? '26 天' : '21 天'}</span>
             <span aria-hidden="true">·</span>
             <span>{party === 2 ? `${segments} 段` : '9 段'}</span>
           </p>
@@ -17,7 +17,7 @@ export function DigestBoard({ party }: { party: PartySize }) {
             <h2>概览</h2>
             <p className="digest__lede">
               {party === 2 ? (
-                <span>3 月 3 日从皇后镇离开。机票还没查。</span>
+                <span>3 月 5 日从皇后镇离开。机票还没查。</span>
               ) : (
                 <span>3 月 1 日 05:00 落到天府。</span>
               )}
