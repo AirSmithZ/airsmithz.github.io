@@ -16,7 +16,7 @@ const roadOf = roads as unknown as Record<string, [number, number][]>;
 const WATERFRONT = { lat: -42.88437, lng: 147.33112 };
 
 const HOBART_STAY_NOTE =
-  '两人续住到 2 月 28 日退房，共 8 晚（入住日随两人版顺延后为 2 月 20 日）。官网直订 2026-12-11：2 成人 1 间 Studio Room，促销价 2048 澳元，含税费，未下单；顺延后是否仍适用待复核。最小的 Hotel Room 这几天不可订。停车另计，每晚 20 澳元。';
+  '两人续住到 2 月 28 日退房，共 8 晚（入住日随两人版顺延后为 2 月 20 日）。官网直订 book-directonline.com 2026-12-16：2 成人 1 间 Studio Room，促销价 2152 澳元（原价 2690），含税费，未下单；另有同价不可退、以及 2690 标准价。最小的 Hotel Room 未在该引擎列出。停车另计，每晚 20 澳元。';
 
 function waterfront(id: string, name: string, tips: string[], quotes: CostQuote[] = [], costLabel?: string): TripNode {
   const node: TripNode = {
@@ -53,15 +53,15 @@ function applyPairHobartStay(days: DayPlan[]): void {
       if (node.id === 'd20270218-n6') {
         node.tips = [
           '入住，住到 2 月 28 日。' + HOBART_STAY_NOTE,
-          '18 日 08:05 到，入住从 14:00 开始，可以先寄存行李。',
+          '20 日入住（两人版顺延后）。Kayak 2026-12-16：墨尔本→霍巴特捷星 JQ701 06:50–08:05 直飞，单人约 77 美元（页面显示 1 位乘客；两人未在同页锁定）。入住从 14:00 开始，可以先寄存行李。未出票。',
         ];
-        node.cost_label = '霍巴特公寓 8 晚，两人 2048 澳元';
+        node.cost_label = '霍巴特公寓 8 晚，两人 2152 澳元';
         node.cost_quotes = [
           quote(
             '霍巴特公寓 8 晚，Studio Room',
             'AUD',
-            1024,
-            2048,
+            1076,
+            2152,
             true,
             HOBART_STAY_NOTE,
           ),
@@ -69,9 +69,9 @@ function applyPairHobartStay(days: DayPlan[]): void {
       }
       if (node.id === 'd20270219-n1' || node.id === 'd20270220-n1') {
         node.tips = ['仍住 Hobart Waterfront Apartments，住到 2 月 28 日。', ...(node.tips ?? []).filter((tip) => !tip.startsWith('仍住'))];
-        node.cost_label = '已计入 2 月 18 日的 8 晚报价';
+        node.cost_label = '已计入 2 月 20 日的 8 晚报价';
         node.cost_quotes = [
-          quote('已计入 2 月 18 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2048 澳元记在入住当晚，这里不重复计入'),
+          quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
         ];
       }
     }
@@ -98,10 +98,10 @@ function hobartStayDays(startIndex: number): DayPlan[] {
         waterfront(id, 'Hobart Waterfront Apartments', [
           '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
           '当天活动还没定，不把草案写成已确认的安排。',
-          '这一晚已计入 2 月 18 日的 8 晚报价。',
+          '这一晚已计入 2 月 20 日的 8 晚报价。',
         ], [
-          quote('已计入 2 月 18 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2048 澳元记在入住当晚，这里不重复计入'),
-        ], '已计入 2 月 18 日的 8 晚报价'),
+          quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
+        ], '已计入 2 月 20 日的 8 晚报价'),
       ],
       edges: [],
     };
@@ -126,7 +126,6 @@ const PINE = { lat: -45.02619, lng: 168.65742 };
 const APEX = { lat: -45.024239, lng: 168.736879 };
 const ZQN = { lat: -45.0193, lng: 168.74344 };
 const HBA = { lat: -42.83659, lng: 147.50744 };
-const SYD = { lat: -33.94989, lng: 151.18197 };
 const HANGAR = { lat: -45.02514, lng: 168.73782 };
 const MILFORD_AIR = { lat: -44.67349, lng: 167.92393 };
 const CRUISE = { lat: -44.61902, lng: 167.86876 };
@@ -223,44 +222,44 @@ function pairDays(startIndex: number): DayPlan[] {
       address: '48 Hamilton Road',
     });
 
-  const arrive = day(startIndex, '2027-02-28', '周日', '11:25 霍巴特起飞，21:05 到皇后镇', [
+  const arrive = day(startIndex, '2027-02-28', '周日', '12:25 霍巴特起飞，21:15 到皇后镇（NZ 经奥克兰）', [
     place('p0228-hba', '霍巴特机场', 'airport', HBA, {
       region: '霍巴特',
-      start_time: '11:25',
+      start_time: '12:25',
       coord_source: '原方案',
       tips: [
-        'QF1532 到悉尼 13:25，转 QF123，16:05 从悉尼起飞，21:05 到皇后镇。钟点未改写；行程日期已顺延，航班记录待出票凭证复核。',
-        'Google 航班 2026-12-05 标价一人 604 澳元。当天能到的 7 班，平均大约 9 小时 7 分、642 澳元。这一班离这两组平均数最近。不含托运行李。',
-        '悉尼过境 / 澳大利亚签证提示待官方页面复核。',
+        'Kayak 2026-12-16 性价比首选（Best）：新西兰航空 NZ196 12:25 霍巴特→奥克兰，转 NZ627 19:20→21:15 皇后镇；单人约 354 美元（页面 1 位乘客）。含手提；托运行李另计。未出票。',
+        '同日更贵对照：澳航经悉尼约 11:25–21:05，单人约 518 美元。更便宜有捷星经澳过夜班，性价比与衔接需另核。',
+        '奥克兰过境 / 签证与托运行李规则下单前再核。',
       ],
       cost_quotes: [
         quote(
-          '霍巴特→皇后镇，QF1532 转 QF123',
+          '霍巴特→皇后镇，NZ196 转 NZ627',
           'AUD',
-          604,
-          1208,
-          true,
-          'Google 航班 2026-12-05，单程经济舱。日期顺延后待出票凭证复核',
+          null,
+          null,
+          false,
+          'Kayak 2026-12-16 Best：约 USD 354/人（页面 1 位乘客）；两人合计未锁定。未出票，不计入已确认总额',
         ),
       ],
     }),
-    place('p0228-syd', '悉尼机场', 'airport', SYD, {
-      region: '悉尼',
-      start_time: '13:25',
-      coord_source: '原方案',
-      tips: ['停 2 小时 40 分。16:05 的 QF123 去皇后镇。过境提示待官方复核。'],
+    place('p0228-akl', '奥克兰机场', 'airport', { lat: -37.0082, lng: 174.785 }, {
+      region: '奥克兰',
+      start_time: '17:50',
+      coord_source: 'Kayak 2026-12-16',
+      tips: ['停约 1 小时 30 分。NZ627 19:20 飞皇后镇。过境 / 行李直挂以下单页为准。'],
     }),
     place('p0228-airport', '皇后镇机场', 'airport', ZQN, {
-      start_time: '21:05',
-      tips: ['21:05 到。当晚住松木，不排景点。'],
+      start_time: '21:15',
+      tips: ['21:15 到。当晚住松木，不排景点。'],
     }),
     pine('p0228-pine', 'Pinewood Queenstown', [
       '住到 3 月 5 日早上。这几晚没有标价，不计入开销。',
       '皇后镇弹性休整日本轮先不加，列为待选；不压缩米尔福德与瓦纳卡环线。',
     ]),
   ], [
-    { ...hop('e0228-hba', 'p0228-hba', 'p0228-syd', 'flight', 120, '飞机，澳航 QF1532，11:25–13:25，2 小时'), route_source: 'Google 航班 2026-12-05；日期顺延待出票复核' },
-    { ...hop('e0228-syd', 'p0228-syd', 'p0228-airport', 'flight', 180, '飞机，澳航 QF123，16:05–21:05，3 小时'), route_source: 'Google 航班 2026-12-05；日期顺延待出票复核' },
+    { ...hop('e0228-hba', 'p0228-hba', 'p0228-akl', 'flight', 205, '飞机，新西兰航空 NZ196，12:25–17:50，约 3 小时 25 分'), route_source: 'Kayak 2026-12-16；未出票' },
+    { ...hop('e0228-akl', 'p0228-akl', 'p0228-airport', 'flight', 115, '飞机，新西兰航空 NZ627，19:20–21:15，约 1 小时 55 分'), route_source: 'Kayak 2026-12-16；未出票' },
     hop('e0228-1', 'p0228-airport', 'p0228-pine', 'taxi', 14, '到松木。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
   ]);
 
@@ -365,7 +364,7 @@ function pairDays(startIndex: number): DayPlan[] {
       duration_minutes: 120,
       dwell_basis: 'stated',
       dwell_note: '14:00–16:00',
-      tips: ['13:45 前到。已下的日期仍是 2027-02-25，要改到这一天，场次仍是 14:00。自己开车，不买班车。护照要带。进农场限速 30 公里。巴雷特现场另买，没有单价。'],
+      tips: ['13:45 前到。还未下单；按两人版更新后的行程日 2027-03-03，场次 14:00。自己开车，不买班车。护照要带。进农场限速 30 公里。巴雷特现场另买，没有单价。'],
       cost_quotes: [quote('Real Guns 基础射击', 'NZD', 169, 338, true, '原方案人均 169 纽元。不折成人民币')],
     }),
     place('p0303-crown', '皇冠山脉鞍部', 'attraction', CROWN, {
@@ -464,10 +463,13 @@ function pairDays(startIndex: number): DayPlan[] {
     { ...hop('e0304-8', 'p0304-apex', 'p0304-back', 'taxi', 12, '打车回松木。车费没有标价'), route_source: 'estimate；未写入伪几何', geometry: undefined },
   ]);
 
-  const leave = day(startIndex + 5, '2027-03-05', '周五', '从皇后镇离开。机票还没查', [
+  const leave = day(startIndex + 5, '2027-03-05', '周五', '从皇后镇离开。回程已查价未订', [
     pine('p0305-pine', 'Pinewood Queenstown', ['退房。']),
     place('p0305-airport', '皇后镇机场', 'airport', ZQN, {
-      tips: ['从这里离开。机票还没查，不写航班，也不写价格。'],
+      tips: [
+        '从这里离开。Kayak 2026-12-16（页面 1 位乘客，USD）：ZQN→CTU 标 Best 约 536 美元（NZ628 + 国航经 AKL/PVG，含 self-transfer 提示）；更便宜约 498 美元但 self-transfer 更重。未写入确认航班。',
+        '同日另有澳航+国泰早班等选项；两人合计与行李规则下单前再核。未出票。',
+      ],
     }),
   ], [
     hop('e0305-1', 'p0305-pine', 'p0305-airport', 'taxi', 14, '去机场。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
@@ -488,7 +490,7 @@ export function applyPairNewZealand(itinerary: Itinerary): void {
     'p0228-stay',
     'Hobart Waterfront Apartments',
     [
-      '退房。公寓 10:00 前退房。11:25 起飞，按国际航班起飞前 3 小时，08:25 前到机场。钟点未改写；日期已顺延，航班待出票凭证复核。',
+      '退房。公寓 10:00 前退房。12:25 起飞（NZ196），按国际航班起飞前 3 小时，09:25 前到机场。Kayak 2026-12-16 查询；未出票。',
     ],
   );
   added[0].nodes = [checkout, ...added[0].nodes];

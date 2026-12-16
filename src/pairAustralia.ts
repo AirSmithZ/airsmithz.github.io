@@ -17,7 +17,6 @@ const FISH = { lat: -33.8743796, lng: 151.1906679 };
 const QVB = { lat: -33.8714355, lng: 151.2066693 };
 const ST_MARY = { lat: -33.8712437, lng: 151.2133629 };
 const MEL_HOTEL = { lat: -37.81586, lng: 144.96603 };
-const MEL_MEET = { lat: -37.8177396, lng: 144.9691559 };
 const MARU = { lat: -38.417974, lng: 145.521114 };
 const PENGUIN = { lat: -38.5089712, lng: 145.1487723 };
 
@@ -110,7 +109,7 @@ function hop(
 
 function sydneyDay3(dayIndex: number, date: string): DayPlan {
   const hotelTips = [
-    '仍住 Luxury Stay。两人版多住第三晚，退房改到 2 月 17 日。第三晚房价未核实，不另写确认报价。',
+    '仍住 Luxury Stay。两人版多住第三晚，退房改到 2 月 17 日。Booking.com 2026-12-16 对 2/14–2/17 显示不可订，第三晚不另写确认报价。',
     '当天动线：上午邦迪 Icebergs + 一段悬崖步道；中午鱼市场；下午 QVB → 海德公园 → 圣玛丽大教堂。',
     '餐饮只作城市备注，不建确认价节点。收藏笔记口径未核实。',
   ];
@@ -126,7 +125,7 @@ function sydneyDay3(dayIndex: number, date: string): DayPlan {
         tips: hotelTips,
         address: undefined,
         coord_source: '澳新行程整理',
-        cost_label: '第三晚报价待核实',
+        cost_label: '3 晚房价：Booking 显示所选日期不可订',
         cost_quotes: [
           quote('悉尼第三晚', 'AUD', null, null, false, '两人版新增一晚；未核实前不计入合计'),
         ],
@@ -273,20 +272,21 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         coord_source: '澳新行程整理',
         tips: [
           '仍住 Absolute Collins。两人版墨尔本多一天菲利普岛团，退房改到 2 月 20 日。',
-          '今日抱团一日团，不按自驾写路线。运营商、集合点、是否含门票待定。',
+          '今日抱团一日团，不按自驾写路线。运营商暂未确认；接送暂定酒店，市区内一般可接送。是否含门票待定。',
         ],
         dwell_basis: 'skip',
         dwell_note: '不估停留：住处，不是一处游览',
       }),
-      place('p2-phil-meet', '市区集合点（待定）', 'transit', MEL_MEET, {
+      place('p2-phil-meet', '酒店接送（Absolute Collins）', 'transit', MEL_HOTEL, {
         region: '墨尔本',
-        address: 'Federation Square 一带（占位，运营商确认后替换）',
+        address: 'Absolute Collins Apartments（暂定酒店接送；市区内一般可接送）',
         tips: [
-          '集合点、发车时刻、接送范围、取消政策以运营商为准，当前未确认，不编造。',
-          '坐标暂用 Federation Square 作地图占位，置信度低。',
+          '运营商暂未确认；集合/上下车暂定酒店接送，墨尔本市区内一般可接送。',
+          '发车时刻、是否含门票、取消政策以运营商为准，当前不编造。',
+          '坐标用 Absolute Collins 已有住宿坐标，不再用 Federation Square 占位。',
         ],
-        coord_confidence: 'low',
-        coord_source: '占位：Federation Square Nominatim 2026-12-16',
+        coord_confidence: 'high',
+        coord_source: '澳新行程整理（与 Absolute Collins 同坐标）',
       }),
       place('p2-phil-maru', 'Maru Koala & Animal Park', 'attraction', MARU, {
         region: '墨尔本',
@@ -329,7 +329,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         region: '墨尔本',
         coord_source: '澳新行程整理',
         tips: [
-          '团车返程到市区集合点后再回酒店。返程集合点与到达时刻待运营商确认。',
+          '团车返程按酒店接送送回 Absolute Collins。到达时刻待运营商确认。',
         ],
         dwell_basis: 'skip',
         dwell_note: '不估停留：住处，不是一处游览',
@@ -342,7 +342,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         'p2-phil-meet',
         'walk',
         0,
-        '前往市区集合点。运营商确认前不写确认公里与时长',
+        '酒店接送出发。运营商确认前不写确认公里与时长',
         undefined,
         undefined,
         'pending operator meetup',
@@ -353,7 +353,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         'p2-phil-maru',
         'bus',
         0,
-        '团车：市区集合点 → Maru。不按自驾路线写几何',
+        '团车：酒店接送点 → Maru。不按自驾路线写几何',
         undefined,
         undefined,
         'day tour bus; geometry omitted pending operator',
@@ -400,7 +400,7 @@ function patchSydneyStay(days: DayPlan[]): void {
     for (const node of day.nodes) {
       if (node.id === 'd20270214-n6') {
         node.tips = [
-          '先入住放行李，住到 2 月 17 日（两人版 3 晚）。第三晚报价待核实，不把四人旧两晚列表价改写成确认价。',
+          '先入住放行李，住到 2 月 17 日（两人版 3 晚）。Booking.com 2026-12-16：Luxury Stay in Sydney CBD 对 2/14–2/17 显示不可订；近邻日期参考 2/15–2/17 两晚起价约 1130.45 澳元。不把旧列表价改写成确认价。',
           ...(node.tips ?? []).filter((tip) => !tip.includes('住到')),
         ];
       }
@@ -429,7 +429,7 @@ function patchMelbourneStay(days: DayPlan[]): void {
     for (const node of day.nodes) {
       if (node.id === 'd20270216-n3') {
         node.tips = [
-          '入住，住到 2 月 20 日（两人版含菲利普岛日，共 3 晚）。第三人晚报价待核实。',
+          '入住，住到 2 月 20 日（两人版含菲利普岛日，共 3 晚）。Booking.com 2026-12-16：Absolute Collins 对 2/17–2/20 显示不可订；近邻 2/15–2/18 三晚起价约 968.36 澳元。不写确认价。',
           ...(node.tips ?? []).filter((tip) => !tip.includes('住到')),
         ];
       }
@@ -446,6 +446,25 @@ function patchMelbourneStay(days: DayPlan[]): void {
               ? tip.replace('退房。', '退房。机票钟点未改写；日期已随两人版顺延，航班记录待出票凭证复核。')
               : tip,
           ),
+        ];
+      }
+    }
+  }
+}
+
+function annotateShiftedFlights(days: DayPlan[]): void {
+  for (const day of days) {
+    for (const node of day.nodes) {
+      if (node.id === 'd20270216-s3') {
+        node.tips = [
+          ...(node.tips ?? []),
+          'Kayak 2026-12-16 性价比参考（SYD→MEL 图拉马林）：捷星 JQ501 06:00–07:35 直飞，单人约 59 美元（页面 1 位乘客）。现行程仍写 JQ511 09:35–11:10；是否改早班待定。未出票。',
+        ];
+      }
+      if (node.id === 'd20270218-n4') {
+        node.tips = [
+          ...(node.tips ?? []),
+          'Kayak 2026-12-16 复核同班：JQ701 06:50–08:05，单人约 77 美元（页面 1 位乘客）。与现行程一致。未出票。',
         ];
       }
     }
@@ -599,6 +618,7 @@ export function applyPairAustralia(itinerary: Itinerary): void {
 
   patchSydneyStay(days);
   patchMelbourneStay(days);
+  annotateShiftedFlights(days);
   annotatePairNotes(days);
   reconnectCrossDay(itinerary, syd3, phil);
   reindex(days);
