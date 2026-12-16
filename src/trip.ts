@@ -1,5 +1,6 @@
 import rawTrip from './data/anzTrip.json';
 import { applyPairAustralia } from './pairAustralia';
+import { applyPairDining } from './pairDining';
 import { applyPairNewZealand } from './pairNz';
 import {
   transportLabel,
@@ -44,7 +45,7 @@ export function hasCoords(node: Pick<TripNode, 'lat' | 'lng'>): boolean {
 }
 
 /**
- * 四人用 anzTrip.json 原文。两人从同一份分出来：先 applyPairAustralia，再把顺延后的新西兰换成自己的排法。
+ * 四人用 anzTrip.json 原文。两人从同一份分出来：先 applyPairAustralia，再 applyPairNewZealand，最后 applyPairDining。
  */
 export function seedDoc(party: PartySize = 4): Doc {
   const itinerary = clone((rawTrip as { itinerary: Itinerary }).itinerary);
@@ -53,6 +54,7 @@ export function seedDoc(party: PartySize = 4): Doc {
     itinerary.id = `${itinerary.id}-pair`;
     applyPairAustralia(itinerary);
     applyPairNewZealand(itinerary);
+    applyPairDining(itinerary);
   }
   return {
     origin: 'seed',

@@ -111,7 +111,7 @@ function sydneyDay3(dayIndex: number, date: string): DayPlan {
   const hotelTips = [
     '仍住 Luxury Stay。两人版多住第三晚，退房改到 2 月 17 日。Booking.com 2026-12-16 对 2/14–2/17 显示不可订，第三晚不另写确认报价。',
     '当天动线：上午邦迪 Icebergs + 一段悬崖步道；中午鱼市场；下午 QVB → 海德公园 → 圣玛丽大教堂。',
-    '餐饮只作城市备注，不建确认价节点。收藏笔记口径未核实。',
+    '餐饮：抵达日已挂唐人街 / Messina 可选节点；本日鱼市场海鲜见鱼市场 tips。价格未核实。',
   ];
 
   return {
@@ -512,24 +512,26 @@ function annotatePairNotes(days: DayPlan[]): void {
     }
   }
 
-  // city dining notes on first sydney/melbourne hotel after pair transform
+  // city dining notes：只挂本城住宿，避免跨城当天的离店酒店被误标
   for (const day of days) {
     if (day.region === '悉尼') {
-      const hotel = day.nodes.find((n) => n.category === 'hotel');
-      if (hotel && !(hotel.tips ?? []).some((t) => t.includes('餐饮候选'))) {
-        hotel.tips = [
-          ...(hotel.tips ?? []),
-          '餐饮候选仅城市备注：Bar Totti\'s / Porteno 等已在基线；本轮不新增确认价餐厅节点。收藏笔记价格未核实。',
-        ];
+      for (const hotel of day.nodes.filter((n) => ['d20270214-n6', 'd20270215-n1', 'p2-syd3-hotel'].includes(n.id))) {
+        if (!(hotel.tips ?? []).some((t) => t.includes('餐饮候选'))) {
+          hotel.tips = [
+            ...(hotel.tips ?? []),
+            "餐饮候选：基线已有 Bar Totti's / Porteno；两人版另加唐人街、Messina 等可选节点。收藏笔记价格未核实。",
+          ];
+        }
       }
     }
     if (day.region === '墨尔本') {
-      const hotel = day.nodes.find((n) => n.category === 'hotel');
-      if (hotel && !(hotel.tips ?? []).some((t) => t.includes('餐饮候选'))) {
-        hotel.tips = [
-          ...(hotel.tips ?? []),
-          '餐饮候选仅城市备注：Palermo / Max on Hardware 等已在基线；菲利普岛日团餐是否含餐待运营商。不固化社交价格。',
-        ];
+      for (const hotel of day.nodes.filter((n) => ['d20270216-n3', 'd20270217-n1', 'p2-phil-hotel'].includes(n.id))) {
+        if (!(hotel.tips ?? []).some((t) => t.includes('餐饮候选'))) {
+          hotel.tips = [
+            ...(hotel.tips ?? []),
+            '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐是否含餐待运营商。不固化社交价格。',
+          ];
+        }
       }
     }
   }

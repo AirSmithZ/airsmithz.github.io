@@ -1,0 +1,649 @@
+import type { CostQuote, DayPlan, Itinerary, QuoteCurrency, TripEdge, TripNode } from './types';
+
+/**
+ * 两人版餐饮候选：把 IT-08 各城餐厅/小吃落成可选节点。
+ * 仅 seedDoc(2) 调用；不改 anzTrip.json / seedDoc(4)。
+ * 社交价格只写 tips，CostQuote 的 per_person/party 保持 null。
+ * 坐标均来自 Nominatim 可核对匹配（2026-12-17）。
+ */
+
+const SOCIAL = '收藏笔记口径，未核实';
+
+function quote(
+  item: string,
+  currency: QuoteCurrency,
+  note: string,
+): CostQuote {
+  return { item, currency, per_person: null, party: null, in_total: false, note };
+}
+
+function food(
+  id: string,
+  name: string,
+  category: 'restaurant' | 'snack',
+  region: string,
+  lat: number,
+  lng: number,
+  extra: Partial<TripNode>,
+): TripNode {
+  return {
+    id,
+    name,
+    category,
+    lat,
+    lng,
+    region,
+    is_optional: true,
+    tips: [],
+    cost_quotes: [],
+    coord_confidence: 'high',
+    coord_source: 'Nominatim 2026-12-17',
+    ...extra,
+  };
+}
+
+function altWalk(
+  id: string,
+  from: string,
+  to: string,
+  label: string,
+  minutes = 0,
+): TripEdge {
+  return {
+    id,
+    from,
+    to,
+    type: 'alternative',
+    transport_mode: 'walk',
+    duration_minutes: minutes,
+    label,
+    route_source: 'pair dining optional; geometry omitted pending OSRM',
+  };
+}
+
+function dayOn(days: DayPlan[], date: string, region?: string): DayPlan | undefined {
+  return days.find((d) => d.date === date && (!region || d.region === region));
+}
+
+function addOptional(
+  day: DayPlan,
+  node: TripNode,
+  fromId: string,
+  edgeId: string,
+  edgeLabel: string,
+): void {
+  if (day.nodes.some((n) => n.id === node.id)) return;
+  day.nodes.push(node);
+  if (!day.edges.some((e) => e.id === edgeId)) {
+    day.edges.push(altWalk(edgeId, fromId, node.id, edgeLabel));
+  }
+}
+
+function replaceTip(node: TripNode, match: string, next: string): void {
+  const tips = node.tips ?? [];
+  const kept = tips.filter((t) => !t.includes(match));
+  node.tips = [...kept, next];
+}
+
+function appendTipOnce(node: TripNode, tip: string, key: string): void {
+  if ((node.tips ?? []).some((t) => t.includes(key))) return;
+  node.tips = [...(node.tips ?? []), tip];
+}
+
+function patchHongKong(days: DayPlan[]): void {
+  const d8 = dayOn(days, '2027-02-08', '香港');
+  const d9 = dayOn(days, '2027-02-09', '香港');
+  if (!d8 || !d9) return;
+
+  // 2/8 晚：尖沙咀/佐敦线
+  addOptional(
+    d8,
+    food('p2-din-hk-adc', '澳洲牛奶公司', 'restaurant', '香港', 22.3046126, 114.1705943, {
+      name_en: 'Australia Dairy Company',
+      address: '47 Parkes Street, Jordan（白加士街）',
+      tips: [
+        '炒蛋多士、蛋白炖鲜奶。IT-08 晚餐候选。',
+        `${SOCIAL}；菜单价未填 CostQuote。`,
+      ],
+      cost_quotes: [quote('餐饮（未核实）', 'CNY', '社交线索未核实；港币价见 tips')],
+      place_id: 'osm:node:4106956091',
+    }),
+    'd20270208-n5',
+    'e-p2-din-hk-adc',
+    '可选：尖沙咀天星码头一带步行/短途到佐敦澳洲牛奶公司',
+  );
+
+  addOptional(
+    d8,
+    food('p2-din-hk-kaikai', '佳佳甜品', 'snack', '香港', 22.3064808, 114.1712911, {
+      name_en: 'Kai Kai Dessert',
+      address: '29 Ning Po Street, Yau Ma Tei（宁波街）',
+      tips: [
+        '芝麻糊、杨枝甘露 / 姜汁汤圆，晚餐后收尾候选。',
+        `${SOCIAL}：约 HK$30–45。`,
+      ],
+      cost_quotes: [quote('甜品（未核实）', 'CNY', '社交约 HK$30–45；未核实')],
+      place_id: 'osm:node:4784563321',
+    }),
+    'd20270208-n5',
+    'e-p2-din-hk-kaikai',
+    '可选：尖沙咀天星码头一带到佳佳甜品',
+  );
+
+  addOptional(
+    d8,
+    food('p2-din-hk-feijie', '肥姐小食店', 'snack', '香港', 22.3157363, 114.1717488, {
+      name_en: 'Fei Jie',
+      address: 'Shop 4A, G/F, 55 Dundas Street, Mong Kok（OpenRice）；OSM 记为花园街 55 号同段',
+      tips: [
+        '卤味生肠、墨鱼。约 13:00 开档。',
+        `${SOCIAL}：皇牌套餐有 HK$30 与 HK$46 两种估计，待菜单核实。`,
+        '坐标：Nominatim POI「肥姐小食店 Fei Jie」；OpenRice 地址为登打士街 55 号，OSM 门牌写花园街 55 号，同旺角段。',
+      ],
+      cost_quotes: [quote('小吃（未核实）', 'CNY', '社交约 HK$30–46；未核实')],
+      coord_confidence: 'high',
+      place_id: 'osm:fei-jie',
+    }),
+    'd20270208-n5',
+    'e-p2-din-hk-feijie',
+    '可选：尖沙咀/佐敦线延伸到旺角肥姐小食店',
+  );
+
+  // 2/9 早：深水埗 + 太子早餐，从九龙站岔出
+  addOptional(
+    d9,
+    food('p2-din-hk-kungwo', '公和荳品厂', 'snack', '香港', 22.331084, 114.1635885, {
+      name_en: 'Kung Wo Beancurd Factory',
+      address: 'G/F, 118 Pei Ho Street, Sham Shui Po（北河街 118 号地铺，OpenRice）',
+      tips: [
+        '现磨豆浆、煎酿三宝、豆花。深水埗线候选。',
+        `${SOCIAL}。`,
+        '坐标：Nominatim 地址匹配 118–124 北河街公寓门牌（店名未单独入库）。',
+      ],
+      cost_quotes: [quote('小吃（未核实）', 'CNY', '社交价格未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 address 118–124 Pei Ho Street；OpenRice 地址核对',
+    }),
+    'd20270209-n1',
+    'e-p2-din-hk-kungwo',
+    '可选：九龙站地铁到深水埗公和荳品厂',
+  );
+
+  addOptional(
+    d9,
+    food('p2-din-hk-hopyik', '合益泰小食', 'snack', '香港', 22.3305259, 114.1611813, {
+      name_en: 'Hop Yik Tai',
+      address: 'G/F, 121 Kweilin Street, Sham Shui Po（桂林街 121 号地铺，OpenRice）',
+      tips: [
+        '现拉肠粉。只收现金；早上 7 点前后排队较短。',
+        `${SOCIAL}：约 HK$25。`,
+        '坐标：Nominatim 地址匹配 121 桂林街门牌。',
+      ],
+      cost_quotes: [quote('肠粉（未核实）', 'CNY', '社交约 HK$25；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 address 121 Kweilin Street；OpenRice 地址核对',
+    }),
+    'd20270209-n1',
+    'e-p2-din-hk-hopyik',
+    '可选：九龙站到深水埗合益泰',
+  );
+
+  addOptional(
+    d9,
+    food('p2-din-hk-waikee', '维记咖啡粉面', 'snack', '香港', 22.3316131, 114.1633949, {
+      name_en: 'Wai Kee Noodle Cafe',
+      address: 'G/F, 62 & 66 Fuk Wing Street / Shop D, 165–167 Pei Ho Street, Sham Shui Po（FeeHK）',
+      tips: [
+        '猪肝捞面 + 咖啡 / 奶茶，街坊食堂。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('粉面（未核实）', 'CNY', '社交价格未核实')],
+      place_id: 'osm:wai-kee-noodle',
+    }),
+    'd20270209-n1',
+    'e-p2-din-hk-waikee',
+    '可选：九龙站到深水埗维记',
+  );
+
+  addOptional(
+    d9,
+    food('p2-din-hk-kamwah', '金华冰厅', 'snack', '香港', 22.3222989, 114.1697498, {
+      name_en: 'Kam Wah Cafe',
+      address: 'G/F, 47 Bute Street, Prince Edward（弼街 47 号地铺，OpenRice）',
+      tips: [
+        '菠萝油，早餐候选。社交口径 06:30 开门。',
+        `${SOCIAL}：约 HK$78。`,
+      ],
+      cost_quotes: [quote('早餐（未核实）', 'CNY', '社交约 HK$78；未核实')],
+      place_id: 'osm:kam-wah-cafe',
+    }),
+    'd20270209-n1',
+    'e-p2-din-hk-kamwah',
+    '可选：九龙站到太子金华冰厅',
+  );
+
+  // 次要备选 + 预算线索：挂在 2/8 星光大道 tips，不建节点
+  const star = d8.nodes.find((n) => n.id === 'd20270208-n4');
+  if (star) {
+    appendTipOnce(
+      star,
+      [
+        '两人版餐饮次要备选（顺路才去，未建节点）：椰汁大王、通达食店、加多娜面包店、深仔记茶餐厅、Bakehouse 蛋挞、中环兰芳园/九记牛腩/胜香园、聪嫂甜品、喜记桥底辣蟹、功夫点心、Honba、凤雏炖鸡；夜宵 HeSheEat 牛角包雪糕。',
+        `香港社交预算线索（${SOCIAL}，不入 in_total）：餐饮两天约 CN¥280–420；市内交通 CN¥40–60；门票/娱乐 CN¥70–170；合计不含购物约 CN¥1,800–2,900。`,
+        '实用：小吃摊常现金或八达通；分量小适合拼吃；部分茶餐厅收 10% 服务费。',
+      ].join(' '),
+      '两人版餐饮次要备选',
+    );
+  }
+
+  for (const day of [d8, d9]) {
+    for (const node of day.nodes) {
+      if ((node.tips ?? []).some((t) => t.includes('社交餐饮预算只作城市备注'))) {
+        replaceTip(
+          node,
+          '社交餐饮预算只作城市备注',
+          '两人备注：香港只订 2/8 一晚；2/9 为离港 / 行李寄存，不生成第二晚住宿成本。主要餐饮候选已建可选节点；社交预算与次要备选仍只在备注。待酒店凭证复核。',
+        );
+      }
+    }
+  }
+}
+
+function patchCairns(days: DayPlan[]): void {
+  const d10 = dayOn(days, '2027-02-10', '凯恩斯');
+  const d12 = dayOn(days, '2027-02-12', '凯恩斯');
+  const d13 = dayOn(days, '2027-02-13', '凯恩斯');
+  if (!d10 || !d12 || !d13) return;
+
+  const hotel10 = 'd20270210-n6';
+  addOptional(
+    d10,
+    food('p2-din-cns-night', '凯恩斯夜市美食广场', 'snack', '凯恩斯', -16.9198892, 145.7770069, {
+      name_en: 'Cairns Night Markets',
+      address: 'Esplanade, Cairns City（约 71–75 一带）',
+      tips: [
+        '可丽饼、华夫、吉拿棒、芒果冰沙、烤串、韩式炸鸡。社交开放约 16:30–23:00。',
+        `${SOCIAL}：人均约 AUD$40。`,
+      ],
+      cost_quotes: [quote('夜市餐饮（未核实）', 'AUD', '社交人均约 A$40；未核实')],
+      place_id: 'osm:node:4230048191',
+    }),
+    hotel10,
+    'e-p2-din-cns-night',
+    '可选：公寓步行到夜市美食广场',
+  );
+
+  addOptional(
+    d10,
+    food('p2-din-cns-gelocchio', 'Gelocchio', 'snack', '凯恩斯', -16.9191273, 145.7764382, {
+      address: '9/93 The Esplanade, Cairns City QLD 4870（Funtivities / 店址）',
+      tips: [
+        '冰淇淋 / 冰淇淋三明治。社交开放约 10:00–22:30。',
+        `${SOCIAL}：约 AUD$7。`,
+        '坐标：Nominatim 命中同号段 93A Esplanade（Mad Monkey Waterfront）；店址为 9/93 The Esplanade。',
+      ],
+      cost_quotes: [quote('冰淇淋（未核实）', 'AUD', '社交约 A$7；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 93A Esplanade；店址 Funtivities 9/93 The Esplanade',
+    }),
+    hotel10,
+    'e-p2-din-cns-gelocchio',
+    '可选：公寓到 Esplanade Gelocchio',
+  );
+
+  addOptional(
+    d10,
+    food('p2-din-cns-prawn', 'Prawn Star', 'restaurant', '凯恩斯', -16.9204446, 145.7799607, {
+      address: 'Pier Point Road, Berth 31, Cairns（queensland.com）',
+      tips: [
+        '船上冷餐海鲜：三文鱼、生蚝、大虾、龙虾。社交 11:00 起，热门时段等位。',
+        `${SOCIAL}：人均约 AUD$80。`,
+        '坐标：Nominatim 匹配 Pier Point Road（泊位 POI 未单独入库）。',
+      ],
+      cost_quotes: [quote('船上海鲜（未核实）', 'AUD', '社交人均约 A$80；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 Pier Point Road；官方泊位 Berth 31',
+    }),
+    hotel10,
+    'e-p2-din-cns-prawn',
+    '可选：公寓到码头 Prawn Star',
+  );
+
+  addOptional(
+    d10,
+    food('p2-din-cns-imm', 'IMM Thai Cafe', 'restaurant', '凯恩斯', -16.9206417, 145.7765087, {
+      name_en: 'IMM Thai',
+      address: 'Abbott Street, Cairns City（OSM；打抛饭 / 炒米粉）',
+      tips: [
+        '泰餐。社交 17:00 起营业，可打包回酒店。',
+        `${SOCIAL}：人均约 AUD$35。Ochre 需预约未列入；川香园中式备份未建节点。`,
+      ],
+      cost_quotes: [quote('泰餐（未核实）', 'AUD', '社交人均约 A$35；未核实')],
+      place_id: 'osm:imm-thai-cairns',
+    }),
+    hotel10,
+    'e-p2-din-cns-imm',
+    '可选：公寓到 IMM Thai',
+  );
+
+  addOptional(
+    d12,
+    food('p2-din-cns-caffiend', 'Caffiend', 'snack', '凯恩斯', -16.9235436, 145.7755585, {
+      address: '72 Grafton Street, Cairns City（OSM；IT-08 写 78 号，出行前再核门牌）',
+      tips: [
+        '早餐咖啡候选。',
+        `${SOCIAL}：AUD$3–5。`,
+        'OSM 门牌 72；文档写 Grafton Street 78，以现场门牌为准。',
+      ],
+      cost_quotes: [quote('咖啡（未核实）', 'AUD', '社交约 A$3–5；未核实')],
+      coord_confidence: 'high',
+      place_id: 'osm:caffiend-cairns',
+    }),
+    'd20270212-n1',
+    'e-p2-din-cns-caffiend',
+    '可选：出发前咖啡 Caffiend',
+  );
+
+  // 2/13 周六，Rusty's 周五至周日营业
+  addOptional(
+    d13,
+    food('p2-din-cns-rustys', "Rusty's Markets", 'snack', '凯恩斯', -16.9244437, 145.7750754, {
+      address: '57–89 Grafton Street, Cairns City',
+      tips: [
+        '热带果蔬与美食摊。仅周五至周日 05:00–16:00；2027-02-13 为周六可去。',
+        '可与库兰达或出发日早餐搭配。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('市集餐饮（未核实）', 'AUD', '社交价格未核实')],
+      place_id: 'osm:way:448639095',
+    }),
+    'd20270213-n1',
+    'e-p2-din-cns-rustys',
+    '可选：出发前逛 Rusty’s Markets',
+  );
+}
+
+function patchSydney(days: DayPlan[]): void {
+  const d14 = dayOn(days, '2027-02-14', '悉尼');
+  const d16 = dayOn(days, '2027-02-16', '悉尼');
+  if (!d14) return;
+
+  addOptional(
+    d14,
+    food('p2-din-syd-dixon', 'Dixon Street 唐人街餐饮', 'restaurant', '悉尼', -33.8781515, 151.2040238, {
+      address: 'Dixon Street, Chinatown, Haymarket',
+      tips: [
+        '抵达当晚就近：南京餃子、陈先生牛肉面、Campbell Street 甜品店等候选聚在唐人街一带。',
+        '坐标为 Dixon Street 步行街匹配，不是单一店铺。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('唐人街餐饮（未核实）', 'AUD', '社交价格未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 Dixon Street pedestrian；片区匹配',
+    }),
+    'd20270214-n6',
+    'e-p2-din-syd-dixon',
+    '可选：公寓到唐人街 Dixon Street 一带解决晚餐',
+  );
+
+  addOptional(
+    d14,
+    food('p2-din-syd-messina', 'Gelato Messina（Darling Square）', 'snack', '悉尼', -33.8787092, 151.2025184, {
+      name_en: 'Messina Darling Square',
+      address: 'Little Hay Street, Darling Square, Haymarket',
+      tips: [
+        '饭后冰淇淋。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('冰淇淋（未核实）', 'AUD', '社交价格未核实')],
+      place_id: 'osm:node:6901321187',
+    }),
+    'd20270214-n6',
+    'e-p2-din-syd-messina',
+    '可选：公寓到 Darling Square Messina',
+  );
+
+  if (d16) {
+    const fish = d16.nodes.find((n) => n.id === 'p2-syd3-fish');
+    if (fish) {
+      appendTipOnce(
+        fish,
+        `鱼市场海鲜摊候选（${SOCIAL}）：生蚝一打约 A$15、整只澳龙约 A$60、炸鱼薯条约 A$16；人均约 A$20–70。与入场免费区分，不另建摊位节点。Crown Hotel 工作日午餐线索仅备注，厨房打烊较早。`,
+        '鱼市场海鲜摊候选',
+      );
+      replaceTip(
+        fish,
+        '餐饮消费只作备注',
+        '入场免费。海鲜摊消费见同节点餐饮 tips；摊位营业时间出行日复核。',
+      );
+    }
+  }
+
+  for (const day of days.filter((d) => d.region === '悉尼')) {
+    for (const node of day.nodes.filter((n) => ['d20270214-n6', 'd20270215-n1', 'p2-syd3-hotel'].includes(n.id))) {
+      if ((node.tips ?? []).some((t) => t.includes('餐饮候选仅城市备注：Bar Totti') || t.includes('不新增确认价餐厅'))) {
+        replaceTip(
+          node,
+          '餐饮候选',
+          "餐饮候选：基线已有 Bar Totti's / Porteno；两人版另加唐人街、Messina 等可选节点。收藏笔记价格未核实。",
+        );
+      }
+    }
+  }
+}
+
+function patchMelbourne(days: DayPlan[]): void {
+  const d17 = dayOn(days, '2027-02-17', '墨尔本'); // 市区步行日（顺延后）
+  const d18 = dayOn(days, '2027-02-18', '墨尔本'); // 大洋路
+  if (!d17) return;
+
+  addOptional(
+    d17,
+    food('p2-din-mel-borek', 'The Borek Shop（女皇市场）', 'snack', '墨尔本', -37.8073881, 144.9573918, {
+      address: 'Queen Victoria Market（店在市场内；OSM 用市场坐标）',
+      tips: [
+        '土耳其卷：芝士菠菜 / 香辣羊肉。',
+        '市场：周二、周四 06:00–15:00，周五 06:00–17:00，周六 06:00–16:00，周日 09:00–16:00；周一、周三闭市。2027-02-17 周三闭市——若当天要去需改到周四/周末，节点仍挂在市区日作候选。',
+        `${SOCIAL}：约 AUD$6.50/个。`,
+      ],
+      cost_quotes: [quote('Borek（未核实）', 'AUD', '社交约 A$6.50；未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 Queen Victoria Market；摊位在市场内',
+    }),
+    'd20270216-n3',
+    'e-p2-din-mel-borek',
+    '可选：公寓到女皇市场 The Borek Shop（注意闭市日）',
+  );
+
+  addOptional(
+    d17,
+    food('p2-din-mel-xl', '上海街小笼馆', 'restaurant', '墨尔本', -37.8132256, 144.962431, {
+      name_en: 'Shanghai Street',
+      address: '342 Little Bourke Street, Melbourne',
+      tips: [
+        '手工小笼包 / 饺子。营业参考 11:45–14:45、16:45–20:30；不接订位，错峰。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('小笼包（未核实）', 'AUD', '社交价格未核实')],
+      place_id: 'osm:shanghai-street-mel',
+    }),
+    'd20270216-n3',
+    'e-p2-din-mel-xl',
+    '可选：公寓到上海街小笼馆',
+  );
+
+  addOptional(
+    d17,
+    food('p2-din-mel-shujinko', 'Shujinko', 'restaurant', '墨尔本', -37.8113261, 144.9671547, {
+      address: '225 Russell Street, Melbourne',
+      tips: [
+        '24 小时拉面候选。',
+        `${SOCIAL}。本地咖啡 Magic = 双份 ristretto 加牛奶；周末/公假可能有附加费。`,
+        '坐标：Nominatim 地址匹配 225 Russell Street 门牌（店名未单独入库）。',
+      ],
+      cost_quotes: [quote('拉面（未核实）', 'AUD', '社交价格未核实')],
+      coord_confidence: 'medium',
+      coord_source: 'Nominatim 2026-12-17 address 225 Russell Street',
+    }),
+    'd20270216-n3',
+    'e-p2-din-mel-shujinko',
+    '可选：公寓到 Shujinko 拉面',
+  );
+
+  if (d18) {
+    addOptional(
+      d18,
+      food('p2-din-mel-supper', 'Supper Inn', 'restaurant', '墨尔本', -37.8118709, 144.9661938, {
+        address: '15 Celestial Avenue, Melbourne',
+        tips: [
+          '粤式宵夜。社交营业 17:30–次日 02:30；大洋路晚归兜底。',
+          `${SOCIAL}。`,
+        ],
+        cost_quotes: [quote('宵夜（未核实）', 'AUD', '社交价格未核实')],
+        place_id: 'osm:node:600746441',
+      }),
+      'd20270217-n6',
+      'e-p2-din-mel-supper',
+      '可选：大洋路回城后 Supper Inn 宵夜',
+    );
+  }
+
+  for (const day of days.filter((d) => d.region === '墨尔本')) {
+    for (const node of day.nodes.filter((n) => ['d20270216-n3', 'd20270217-n1', 'p2-phil-hotel'].includes(n.id))) {
+      if ((node.tips ?? []).some((t) => t.includes('餐饮候选仅城市备注：Palermo') || t.includes('菲利普岛日团餐'))) {
+        replaceTip(
+          node,
+          '餐饮候选',
+          '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐是否含餐待运营商。不固化社交价格。',
+        );
+      }
+    }
+  }
+}
+
+function patchHobart(days: DayPlan[]): void {
+  const d20 = dayOn(days, '2027-02-20', '霍巴特');
+  const d22 = dayOn(days, '2027-02-22', '霍巴特');
+  if (!d20) return;
+
+  addOptional(
+    d20,
+    food('p2-din-hba-mures', 'Mures Lower Deck', 'restaurant', '霍巴特', -42.88228, 147.3340117, {
+      address: 'Victoria Dock / Davey Street, Hobart',
+      tips: [
+        '平价水边海鲜：fish & chips、海鲜巧达、咖喱扇贝派。',
+        '社交口径每天 08:00–21:00，全年无休。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('海鲜（未核实）', 'AUD', '社交价格未核实')],
+      place_id: 'osm:mures-lower-deck',
+    }),
+    'd20270218-n6',
+    'e-p2-din-hba-mures',
+    '可选：水边公寓到 Mures Lower Deck',
+  );
+
+  if (d22) {
+    addOptional(
+      d22,
+      food('p2-din-hba-lark', 'Lark Distillery', 'restaurant', '霍巴特', -42.8829257, 147.3320212, {
+        address: '14 Davey Street, Hobart',
+        tips: [
+          '威士忌 / 小食。社交：周五/周六 10:30–23:00，周日–周四 10:30–19:00；周五现场乐队线索。',
+          `${SOCIAL}。`,
+        ],
+        cost_quotes: [quote('酒厂小食（未核实）', 'AUD', '社交价格未核实')],
+        place_id: 'osm:node:29170920',
+      }),
+      'd20270220-n1',
+      'e-p2-din-hba-lark',
+      '可选：公寓到 Lark Distillery',
+    );
+
+    addOptional(
+      d22,
+      food('p2-din-hba-admiral', 'Drunken Admiral', 'restaurant', '霍巴特', -42.8811591, 147.3349313, {
+        address: 'Hunter Street / IXL Courtyard, Hobart（Salamanca 一带）',
+        tips: [
+          '海盗主题海鲜。热门时段建议早到。',
+          `${SOCIAL}：人均约 AUD$60–70。`,
+        ],
+        cost_quotes: [quote('海鲜餐（未核实）', 'AUD', '社交人均约 A$60–70；未核实')],
+        place_id: 'osm:drunken-admiral',
+      }),
+      'd20270220-n1',
+      'e-p2-din-hba-admiral',
+      '可选：公寓到 Drunken Admiral',
+    );
+  }
+}
+
+function patchQueenstown(days: DayPlan[]): void {
+  const dTown = dayOn(days, '2027-03-02', '皇后镇');
+  if (!dTown) return;
+
+  const anchor =
+    dTown.nodes.find((n) => n.id === 'p0302-pine')?.id ??
+    dTown.nodes.find((n) => n.category === 'hotel')?.id ??
+    dTown.nodes[0]?.id;
+  if (!anchor) return;
+
+  addOptional(
+    dTown,
+    food('p2-din-zqn-ferg', 'Fergburger', 'restaurant', '皇后镇', -45.0317416, 168.6594621, {
+      address: '42 Shotover Street, Queenstown',
+      tips: [
+        '汉堡。社交 07:00–次日 02:30；避开正午高峰；有豆腐汉堡备选。',
+        `${SOCIAL}。`,
+      ],
+      cost_quotes: [quote('汉堡（未核实）', 'NZD', '社交价格未核实')],
+      place_id: 'osm:node:336415647',
+    }),
+    anchor,
+    'e-p2-din-zqn-ferg',
+    '可选：到 Fergburger',
+  );
+
+  addOptional(
+    dTown,
+    food('p2-din-zqn-pata', 'Patagonia Chocolates', 'snack', '皇后镇', -45.0327078, 168.6601383, {
+      address: 'Rees Street, Queenstown',
+      tips: [
+        '热巧克力 / 手工冰淇淋。社交 09:00–22:00。',
+        `${SOCIAL}：约 ¥88。瓦纳卡分店可作空档备注，未另建节点。`,
+      ],
+      cost_quotes: [quote('巧克力/冰淇淋（未核实）', 'NZD', '社交约 ¥88；未核实')],
+      place_id: 'osm:patagonia-qtn',
+    }),
+    anchor,
+    'e-p2-din-zqn-pata',
+    '可选：到 Patagonia Chocolates',
+  );
+}
+
+function dedupeDiningTips(days: DayPlan[]): void {
+  for (const day of days) {
+    for (const node of day.nodes) {
+      const tips = node.tips ?? [];
+      const dining = tips.filter((t) => t.includes('餐饮候选') || t.includes('餐饮：'));
+      if (dining.length <= 1) continue;
+      const preferred =
+        dining.find((t) => t.includes('两人版另加')) ??
+        dining.find((t) => t.includes('已建可选节点')) ??
+        dining[dining.length - 1];
+      node.tips = [...tips.filter((t) => !(t.includes('餐饮候选') || t.includes('餐饮：'))), preferred];
+    }
+  }
+}
+
+/** 在两人版 AU/NZ 改写之后挂上餐饮可选节点。 */
+export function applyPairDining(itinerary: Itinerary): void {
+  const days = itinerary.days;
+  patchHongKong(days);
+  patchCairns(days);
+  patchSydney(days);
+  patchMelbourne(days);
+  patchHobart(days);
+  patchQueenstown(days);
+  dedupeDiningTips(days);
+}
