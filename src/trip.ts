@@ -1,5 +1,6 @@
 import rawTrip from './data/anzTrip.json';
 import { applyPairAustralia } from './pairAustralia';
+import { applyPairCosts } from './pairCosts';
 import { applyPairDining } from './pairDining';
 import { applyPairNewZealand } from './pairNz';
 import {
@@ -55,6 +56,7 @@ export function seedDoc(party: PartySize = 4): Doc {
     applyPairAustralia(itinerary);
     applyPairNewZealand(itinerary);
     applyPairDining(itinerary);
+    applyPairCosts(itinerary);
   }
   return {
     origin: 'seed',
