@@ -505,7 +505,8 @@ function patchHobartMore(days: DayPlan[]): void {
 function patchQueenstownMore(days: DayPlan[]): void {
   const d27 = dayOn(days, '2027-02-27', '皇后镇');
   const d28 = dayOn(days, '2027-02-28', '皇后镇');
-  const d01 = dayOn(days, '2027-03-01', '皇后镇');
+  // 3 月 1 日地区已改为瓦纳卡（用户 2026-12-17）；只按日期找，避免漏掉箭镇餐饮。
+  const d01 = dayOn(days, '2027-03-01');
 
   const steamerLat = -45.0332545;
   const steamerLng = 168.6577993;
@@ -760,7 +761,7 @@ function patchQueenstownMore(days: DayPlan[]): void {
     if (arrow) {
       addOptional(
         d01,
-        food('p2-din-arrow-aosta', 'Aosta', 'restaurant', '皇后镇', -44.9384757, 168.831159, {
+        food('p2-din-arrow-aosta', 'Aosta', 'restaurant', '瓦纳卡', -44.9384757, 168.831159, {
           name_en: 'Aosta',
           address: '18 Buckingham Street, Arrowtown 9302（Michelin Guide；OSM 近旁 Aosta Casa）',
           tips: [
@@ -781,7 +782,7 @@ function patchQueenstownMore(days: DayPlan[]): void {
 
       addOptional(
         d01,
-        food('p2-din-arrow-cave', 'Cave', 'restaurant', '皇后镇', -44.9392761, 168.835471, {
+        food('p2-din-arrow-cave', 'Cave', 'restaurant', '瓦纳卡', -44.9392761, 168.835471, {
           name_en: 'Cave Japanese Sake & Tapas',
           address: '40 Buckingham Street, Arrowtown 9302（官网）',
           tips: [
@@ -800,7 +801,7 @@ function patchQueenstownMore(days: DayPlan[]): void {
 
       addOptional(
         d01,
-        food('p2-din-arrow-pata', 'Patagonia Chocolates（箭镇）', 'snack', '皇后镇', -44.9382384, 168.8319882, {
+        food('p2-din-arrow-pata', 'Patagonia Chocolates（箭镇）', 'snack', '瓦纳卡', -44.9382384, 168.8319882, {
           name_en: 'Patagonia Chocolates Arrowtown',
           address: '31 Ramshaw Lane, Arrowtown 9302（官网）',
           tips: [

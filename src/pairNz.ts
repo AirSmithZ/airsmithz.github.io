@@ -258,6 +258,49 @@ function day(
   return { day_index: index, date, weekday, label, region: '皇后镇', nodes, edges };
 }
 
+
+/**
+ * 用户 2026-12-17：27、28 号晚上都加上与 3 月 1 日相同的吉布斯顿看银河。
+ * 地点、坐标、地址、往返松木沿用 3 月 1 日；松木 ↔ 吉布斯顿复用 3 月 1 日 e0303-8（吉布斯顿→松木）的 OSRM 路网，去程取反向。
+ * 3 月 1 日的月出、南天亮带时刻是按 3 月 1 日算的，这里不沿用，改写当晚按 PyEphem 4.2.1 对 91 Gibbston Back Road 的计算结果。
+ */
+function gibbstonNight(
+  day: DayPlan,
+  prefix: string,
+  fromId: string,
+  opts: { start: string; end: string; duration: number; dwell: string; backNote: string; tips: string[] },
+): void {
+  const backRoad = roadOf['e0303-8'];
+  const outRoad = backRoad ? [...backRoad].reverse() : undefined;
+  day.nodes.push(
+    place(`${prefix}-gibb`, '吉布斯顿看银河', 'attraction', GIBB, {
+      play: 'stars',
+      start_time: opts.start,
+      end_time: opts.end,
+      address: '91 Gibbston Back Road',
+      duration_minutes: opts.duration,
+      dwell_basis: 'stated',
+      dwell_note: opts.dwell,
+      tips: opts.tips,
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    place(`${prefix}-gibb-back`, '开回松木', 'hotel', PINE, { address: '48 Hamilton Road', tips: [opts.backNote] }),
+  );
+  day.edges.push(
+    {
+      ...hop(`${prefix}-gibb-out`, fromId, `${prefix}-gibb`, 'taxi', 38, '开车去吉布斯顿。与 3 月 1 日回程同一路段，OSRM：33.4 公里、38 分钟',
+        33400),
+      geometry: outRoad,
+      route_source: outRoad ? 'OSRM 2026-12-05（复用 3 月 1 日 e0303-8 反向）' : '无自驾方案',
+    },
+    {
+      ...hop(`${prefix}-gibb-in`, `${prefix}-gibb`, `${prefix}-gibb-back`, 'taxi', 38, '开车回松木。OSRM：33.4 公里、38 分钟', 33400),
+      geometry: backRoad,
+      route_source: backRoad ? 'OSRM 2026-12-05（复用 3 月 1 日 e0303-8）' : '无自驾方案',
+    },
+  );
+}
+
 function pairDays(startIndex: number): DayPlan[] {
   const pine = (id: string, name: string, tips: string[] = []): TripNode =>
     place(id, name, 'hotel', PINE, {
@@ -569,6 +612,41 @@ function pairDays(startIndex: number): DayPlan[] {
   ], [
     hop('e0305-1', 'p0305-pine', 'p0305-airport', 'taxi', 14, '去机场。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
   ]);
+
+  // 2 月 27 日：下午 17:29 前在 Apex 取车、开回松木之后，晚上再去吉布斯顿。
+  town.label = '逛镇，下午取车，晚上吉布斯顿看银河。米尔福德若改期，这一天改飞';
+  gibbstonNight(town, 'p0302', 'p0302-back', {
+    start: '22:20',
+    end: '23:05',
+    duration: 45,
+    dwell: '22:20–23:05（月出前）',
+    backNote: '月出前离开，大约 23:45 到松木。',
+    tips: [
+      '与 3 月 1 日同一观星点，同一段往返松木。下午 17:29 前在 Apex 取车、开回松木之后再出发；还没取到车就不要排这一晚。',
+      '按 PyEphem 4.2.1 对 91 Gibbston Back Road 计算：当晚天文昏影结束约 22:21，月出约 23:09（月相约 62%）。无月的暗夜大约 22:20 到 23:05，约 45 分钟，比 3 月 1 日短。',
+      '停在路边，人留在公路上。朝南的山大约 20°，亮带在天顶附近。',
+    ],
+  });
+
+  // 2 月 28 日：车已在手上，晚上从松木去吉布斯顿再回松木。
+  citywalk.label = 'City walk：滨湖码头到花园半岛。晚上吉布斯顿看银河';
+  gibbstonNight(citywalk, 'p2-qtcw', 'p2-qtcw-back', {
+    start: '22:20',
+    end: '23:45',
+    duration: 85,
+    dwell: '22:20–23:45（月出前）',
+    backNote: '月出前离开，大约次日 00:25 到松木。',
+    tips: [
+      '与 3 月 1 日同一观星点，同一段往返松木。27 日已取车，车在手上，自己开去。',
+      '按 PyEphem 4.2.1 对 91 Gibbston Back Road 计算：当晚天文昏影结束约 22:19，月出约 23:48（月相约 53%）。无月的暗夜大约 22:20 到 23:45，约 1 小时 25 分。',
+      '停在路边，人留在公路上。朝南的山大约 20°，亮带在天顶附近。',
+    ],
+  });
+
+  // 用户 2026-12-17 确认：3 月 1 日地区是瓦纳卡。日期条、流程、开销标题看 day.region，概览优先看 node.region，所以两者都改。
+  // 活动不变；住宿仍是皇后镇松木，只把这一天节点的地区标成瓦纳卡，地址和坐标不动。
+  drive.region = '瓦纳卡';
+  for (const node of drive.nodes) node.region = '瓦纳卡';
 
   return [arrive, milford, town, citywalk, drive, glenorchy, leave];
 }
