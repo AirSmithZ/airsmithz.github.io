@@ -14,6 +14,10 @@ const roadOf = roads as unknown as Record<string, [number, number][]>;
 
 
 const WATERFRONT = { lat: -42.88437, lng: 147.33112 };
+const BROOKE = { lat: -42.88481, lng: 147.33285 };
+const MONA = { lat: -42.8126877, lng: 147.2612436 };
+const WELLINGTON = { lat: -42.896007, lng: 147.2373052 };
+const BATTERY = { lat: -42.8882045, lng: 147.3332835 };
 
 const HOBART_STAY_NOTE =
   '两人续住到 2 月 28 日退房，共 8 晚（入住日随两人版顺延后为 2 月 20 日）。官网直订 book-directonline.com 2026-12-16：2 成人 1 间 Studio Room，促销价 2152 澳元（原价 2690），含税费，未下单；另有同价不可退、以及 2690 标准价。最小的 Hotel Room 未在该引擎列出。停车另计，每晚 20 澳元。';
@@ -79,74 +83,180 @@ function applyPairHobartStay(days: DayPlan[]): void {
 }
 
 function hobartStayDays(startIndex: number): DayPlan[] {
-  // 活动草案来自 agent-sync/hobart-feb21-25-draft-2026-12-11.md，按顺延后星期重排。
-  // 用户只确认了续住本身，未确认每日活动；只写备注，不生成已确认游览节点。
-  const specs: Array<[string, string, string, string[]]> = [
-    [
-      '2027-02-23',
-      '周二',
-      '续住霍巴特。活动草案未确认',
-      [
-        '草案未确认：MONA 周二闭馆。可考虑惠灵顿山日落 / 海滨散步。',
-        '不把草案写成已确认安排；用户确认前不订 MONA 渡轮或门票。',
-      ],
-    ],
-    [
-      '2027-02-24',
-      '周三',
-      '续住霍巴特。活动草案未确认',
-      [
-        '草案未确认：MONA 周三闭馆。可考虑市区 / Battery Point；若 2 月 21 日 Pennicott 取消可补这天。',
-        '不把草案写成已确认安排。',
-      ],
-    ],
-    [
-      '2027-02-25',
-      '周四',
-      '续住霍巴特。活动草案未确认',
-      [
-        '草案未确认：MONA（渡轮）候选日之一；馆内午饭可看 The Source（开放日再核）。',
-        '渡轮参考 Brooke Street Pier，约 30 分钟，From $32；Peak 班次期含行程日。不写成已订。',
-      ],
-    ],
-    [
-      '2027-02-26',
-      '周五',
-      '续住霍巴特。活动草案未确认',
-      [
-        '草案未确认：可再去 MONA，或轻松市区；晚上整理行李。',
-        '飞新西兰前 24 小时内填旅客申报，地址 Pinewood Queenstown。不把草案写成已确认安排。',
-      ],
-    ],
-    [
-      '2027-02-27',
-      '周六',
-      '续住霍巴特。当天活动还没定',
-      [
-        '占位日：萨拉曼卡集市将由 moveSalamancaToSaturday 挪到本日；在那之前不把未确认草案写成行程。',
-      ],
-    ],
+  // 活动草案来自 agent-sync/hobart-feb21-25-draft-2026-12-11.md，按顺延后的星期排进空着的续住日。
+  // 用户 2026-12-17 要求把这些闲置空行程换掉。活动写成行程节点，票和渡轮仍未订。
+  const stayTips = (extra: string[]) => [
+    '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
+    ...extra,
+    '这一晚已计入 2 月 20 日的 8 晚报价。',
   ];
-  return specs.map(([date, weekday, label, draftTips], offset) => {
-    const id = `p${date.slice(5).replace('-', '')}-stay`;
-    return {
-      day_index: startIndex + offset,
-      date,
-      weekday,
-      label,
-      region: '霍巴特',
-      nodes: [
-        waterfront(id, 'Hobart Waterfront Apartments', [
-          '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
-          ...draftTips,
-          '这一晚已计入 2 月 20 日的 8 晚报价。',
-        ], [
-          quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
-        ], '已计入 2 月 20 日的 8 晚报价'),
-      ],
-      edges: [],
-    };
+  const stayQuote = () => [
+    quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
+  ];
+  const hotel = (id: string, extra: string[]) =>
+    waterfront(id, 'Hobart Waterfront Apartments', stayTips(extra), stayQuote(), '已计入 2 月 20 日的 8 晚报价');
+
+  const wellington = place('p0223-wellington', 'kunanyi / 惠灵顿山', 'attraction', WELLINGTON, {
+    region: '霍巴特',
+    address: 'kunanyi / Mount Wellington, Tasmania',
+    coord_source: 'OpenStreetMap Nominatim',
+    tips: [
+      '周二 MONA 闭馆，这一天排惠灵顿山。草案里的海滨散步可以顺路，不另排一天。',
+      '从公寓驾车去山顶，OSRM 2026-12-17：20.4 公里、约 29 分钟。山顶风大，出发前看天气。未订车。',
+    ],
   });
+  const battery = place('p0224-battery', 'Battery Point', 'attraction', BATTERY, {
+    region: '霍巴特',
+    address: 'Battery Point, Hobart, Tasmania',
+    coord_source: 'OpenStreetMap Nominatim',
+    tips: [
+      '周三 MONA 闭馆，这一天在市区和 Battery Point 轻松走。',
+      '从公寓步行，OSRM 2026-12-17：约 0.65 公里、9 分钟。',
+      '若 2 月 21 日 Pennicott 取消，可以把巡航补到这天。',
+    ],
+  });
+  const pier = place('p0225-pier', 'Brooke Street Pier', 'transit', BROOKE, {
+    region: '霍巴特',
+    address: 'Brooke Street Pier, Franklin Wharf, Hobart',
+    coord_source: 'OpenStreetMap Nominatim',
+    tips: ['MONA 渡轮从这里出发，草案写约 30 分钟，票价 From $32。未订。'],
+  });
+  const mona = place('p0225-mona', 'MONA', 'attraction', MONA, {
+    region: '霍巴特',
+    address: '655 Main Road, Berriedale, Hobart',
+    coord_source: 'OpenStreetMap Nominatim',
+    tips: [
+      '周四 MONA 开放。坐渡轮去，馆内午饭可看 The Source，开放日再核。',
+      '周一 2 月 22 日也开放，若想改到周一，这天改成市区轻松走。',
+      '抵达有 99 级台阶；无障碍走隧道，需告知船上工作人员。渡轮和门票未订。',
+    ],
+    cost_quotes: [
+      quote('MONA 渡轮', 'AUD', 32, null, false, '官网草案记录 From $32，未订，不计入总额'),
+    ],
+  });
+  const friday = place('p0226-city', '霍巴特市区', 'attraction', WATERFRONT, {
+    region: '霍巴特',
+    address: '3 Brooke St, Hobart',
+    coord_source: '澳新行程整理',
+    tips: [
+      '周五可以再去 MONA，或在市区轻松走。MONA 已排在 2 月 25 日，这天按轻松市区。',
+      '晚上整理行李。',
+    ],
+  });
+
+  const d23Stay = hotel('p0223-stay', ['周二 MONA 闭馆，安排惠灵顿山。']);
+  const d24Stay = hotel('p0224-stay', ['周三 MONA 闭馆，安排 Battery Point。']);
+  const d25Stay = hotel('p0225-stay', ['周四去 MONA，渡轮未订。']);
+  const d26Stay = hotel('p0226-stay', [
+    '周五轻松市区，晚上整理行李。',
+    '飞新西兰是 2 月 28 日，旅客申报在出发前 24 小时内填，也就是 2 月 27 日，地址 Pinewood Queenstown。',
+  ]);
+  const d27Stay = hotel('p0227-stay', ['占位日：萨拉曼卡集市会挪到本日周六。']);
+
+  return [
+    {
+      day_index: startIndex,
+      date: '2027-02-23',
+      weekday: '周二',
+      label: '惠灵顿山',
+      region: '霍巴特',
+      nodes: [d23Stay, wellington],
+      edges: [
+        {
+          id: 'e-p0223-wellington',
+          from: d23Stay.id,
+          to: wellington.id,
+          type: 'primary',
+          transport_mode: 'taxi',
+          duration_minutes: 29,
+          distance_meters: 20358,
+          label: '去惠灵顿山。OSRM 驾车：20.4 公里、约 29 分钟。车费没有标价',
+          route_source: 'OSRM 2026-12-17',
+        },
+      ],
+    },
+    {
+      day_index: startIndex + 1,
+      date: '2027-02-24',
+      weekday: '周三',
+      label: 'Battery Point',
+      region: '霍巴特',
+      nodes: [d24Stay, battery],
+      edges: [
+        {
+          id: 'e-p0224-battery',
+          from: d24Stay.id,
+          to: battery.id,
+          type: 'primary',
+          transport_mode: 'walk',
+          duration_minutes: 9,
+          distance_meters: 649,
+          label: '步行到 Battery Point。OSRM：约 0.65 公里、9 分钟',
+          route_source: 'OSRM 2026-12-17',
+        },
+      ],
+    },
+    {
+      day_index: startIndex + 2,
+      date: '2027-02-25',
+      weekday: '周四',
+      label: 'MONA 渡轮',
+      region: '霍巴特',
+      nodes: [d25Stay, pier, mona],
+      edges: [
+        {
+          id: 'e-p0225-pier',
+          from: d25Stay.id,
+          to: pier.id,
+          type: 'primary',
+          transport_mode: 'walk',
+          duration_minutes: 2,
+          distance_meters: 161,
+          label: '步行到 Brooke Street Pier。OSRM：约 0.16 公里、2 分钟',
+          route_source: 'OSRM 2026-12-17',
+        },
+        {
+          id: 'e-p0225-mona',
+          from: pier.id,
+          to: mona.id,
+          type: 'primary',
+          transport_mode: 'ferry',
+          duration_minutes: 30,
+          label: 'MONA 渡轮，约 30 分钟。From $32，未订',
+          route_source: 'MONA 官网草案记录',
+        },
+      ],
+    },
+    {
+      day_index: startIndex + 3,
+      date: '2027-02-26',
+      weekday: '周五',
+      label: '市区轻松走，整理行李',
+      region: '霍巴特',
+      nodes: [d26Stay, friday],
+      edges: [
+        {
+          id: 'e-p0226-city',
+          from: d26Stay.id,
+          to: friday.id,
+          type: 'primary',
+          transport_mode: 'walk',
+          duration_minutes: 0,
+          label: '从公寓出发，在市区轻松走',
+          route_source: 'estimate',
+        },
+      ],
+    },
+    {
+      day_index: startIndex + 4,
+      date: '2027-02-27',
+      weekday: '周六',
+      label: '续住霍巴特。当天活动还没定',
+      region: '霍巴特',
+      nodes: [d27Stay],
+      edges: [],
+    },
+  ];
 }
 
 function stayHop(id: string, from: string, to: string): TripEdge {
@@ -561,7 +671,7 @@ function moveSalamancaToSaturday(itinerary: Itinerary): void {
     hotel.tips = [
       '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
       '萨拉曼卡集市只在周六，已改到 2 月 27 日。本日无集市行程；Lark / Drunken Admiral 等餐饮可选。',
-      '草案未确认：本日周一 MONA 开放，也可作为 MONA 渡轮候选日（原草案写在顺延前的周一）；未确认前不订票。',
+      '周一 MONA 开放。MONA 已排在周四 2 月 25 日，这天保留市区餐饮可选。',
     ];
   }
 
@@ -745,7 +855,16 @@ export function digestForParty(party: 2 | 4): DigestStop[] {
       };
     }
     if (stop.region === '霍巴特') {
-      return { ...stop, when: '2 月 20–27 日' };
+      return {
+        ...stop,
+        when: '2 月 20–27 日',
+        items: [
+          ...stop.items,
+          { icon: '🏞', text: '惠灵顿山' },
+          { icon: '🚶', text: 'Battery Point' },
+          { icon: '⛴', text: 'MONA 渡轮' },
+        ],
+      };
     }
     return stop;
   });
