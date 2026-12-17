@@ -420,12 +420,12 @@ function patchMelbourneStay(days: DayPlan[]): void {
   const stayNote =
     'Booking.com 2026-12-17：Absolute Collins Apartments，2 成人 1 间，2027-02-17 入住至 02-20 退房共 3 晚；One-Bedroom Superior Apartment 标价 938 澳元 + 税费 70 澳元 = 1008 澳元。未下单。押金另计 300 澳元（离店后退还规则以店方为准）。';
   const included = quote(
-    '已计入 2 月 17 日的 3 晚报价',
+    '已计入 2 月 17 日入住当晚的住宿报价',
     'AUD',
     null,
     null,
     false,
-    '3 晚 1008 澳元记在入住当晚，这里不重复计入',
+    '旧 3 晚 1008 澳元记在入住当晚，现为 4 晚未重查，且不计入合计；这里不重复计入',
   );
   for (const day of days) {
     for (const node of day.nodes) {
@@ -434,15 +434,15 @@ function patchMelbourneStay(days: DayPlan[]): void {
           '入住，住到 2 月 21 日（两人版含菲利普岛日和 City walk，共 4 晚）。旧报价按 3 晚，4 晚未重查。' + stayNote,
           ...(node.tips ?? []).filter((tip) => !tip.includes('住到') && !tip.includes('Booking.com')),
         ];
-        node.cost_label = '墨尔本公寓 3 晚，两人 1008 澳元（含税）';
+        node.cost_label = '墨尔本公寓：旧 3 晚 1008 澳元报价（现 4 晚未重查，不计入）';
         node.cost_quotes = [
           quote(
-            '墨尔本 Absolute Collins 3 晚，One-Bedroom Superior',
+            '墨尔本 Absolute Collins（旧 3 晚报价，现 4 晚未重查）',
             'AUD',
             504,
             1008,
-            true,
-            stayNote,
+            false,
+            '旧 3 晚报价，未按 4 晚（2/17–2/21）重查，不计入已确认总额。' + stayNote,
           ),
         ];
       }
@@ -463,10 +463,10 @@ function patchMelbourneStay(days: DayPlan[]): void {
       }
       if (node.id === 'p2-phil-hotel') {
         const tips = (node.tips ?? []).filter((tip) => !tip.includes('已计入 2 月 17'));
-        if (!tips.some((tip) => tip.includes('3 晚报价已记'))) {
-          node.tips = ['3 晚报价已记在 2 月 17 日入住当晚。', ...tips];
+        if (!tips.some((tip) => tip.includes('旧 3 晚报价已记'))) {
+          node.tips = ['旧 3 晚报价已记在 2 月 17 日入住当晚，现为 4 晚未重查。', ...tips];
         }
-        node.cost_label = '已计入 2 月 17 日的 3 晚报价';
+        node.cost_label = '已计入 2 月 17 日入住当晚的住宿报价（旧 3 晚价，4 晚未重查）';
         node.cost_quotes = [included];
       }
     }

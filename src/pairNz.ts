@@ -729,9 +729,16 @@ export function digestForParty(party: 2 | 4): DigestStop[] {
       return {
         ...stop,
         when: '2 月 21–24 日',
+        // 霍巴特段缩短后只剩：21 日喀斯喀特、22 日 Pennicott 巡航、24 日大卫公园。
+        // 四人概览里的萨拉曼卡集市（仅周六）不在本段，且大卫公园只列一次。
         items: [
-          ...stop.items,
-          { icon: '🚶', text: '大卫公园（本段无周六萨拉曼卡集市）' },
+          { icon: '🍺', text: '喀斯喀特啤酒厂' },
+          { icon: '⛴', text: 'Pennicott Wilderness Journeys' },
+          { icon: '🚶', text: '亚瑟港' },
+          { icon: '🏞', text: '皮勒角' },
+          { icon: '🏞', text: '鹰颈峡' },
+          { icon: '🦘', text: 'Tasmanian Devil Unzoo' },
+          { icon: '🚶', text: '大卫公园' },
         ],
       };
     }
