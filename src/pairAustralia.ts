@@ -431,7 +431,7 @@ function patchMelbourneStay(days: DayPlan[]): void {
     for (const node of day.nodes) {
       if (node.id === 'd20270216-n3') {
         node.tips = [
-          '入住，住到 2 月 20 日（两人版含菲利普岛日，共 3 晚）。' + stayNote,
+          '入住，住到 2 月 21 日（两人版含菲利普岛日和 City walk，共 4 晚）。旧报价按 3 晚，4 晚未重查。' + stayNote,
           ...(node.tips ?? []).filter((tip) => !tip.includes('住到') && !tip.includes('Booking.com')),
         ];
         node.cost_label = '墨尔本公寓 3 晚，两人 1008 澳元（含税）';
@@ -448,8 +448,8 @@ function patchMelbourneStay(days: DayPlan[]): void {
       }
       if (node.id === 'd20270217-n1') {
         const tips = node.tips ?? [];
-        if (!tips.some((tip) => tip.includes('住到 2 月 20'))) {
-          node.tips = ['仍住 Absolute Collins，住到 2 月 20 日。3 晚报价已记在 2 月 17 日入住当晚。', ...tips];
+        if (!tips.some((tip) => tip.includes('住到 2 月 21'))) {
+          node.tips = ['仍住 Absolute Collins，住到 2 月 21 日。旧 3 晚报价已记在 2 月 17 日入住当晚，现为 4 晚未重查。', ...tips];
         }
         // 保留十二使徒团等非住宿报价，只替换旧四人住宿分摊
         const kept = (node.cost_quotes ?? []).filter((q) => !/公寓|住宿|Absolute/.test(q.item));
@@ -457,8 +457,8 @@ function patchMelbourneStay(days: DayPlan[]): void {
       }
       if (node.id === 'd20270217-n6') {
         const tips = node.tips ?? [];
-        if (!tips.some((tip) => tip.includes('住到 2 月 20'))) {
-          node.tips = ['仍住 Absolute Collins，住到 2 月 20 日。', ...tips];
+        if (!tips.some((tip) => tip.includes('住到 2 月 21'))) {
+          node.tips = ['仍住 Absolute Collins，住到 2 月 21 日。', ...tips];
         }
       }
       if (node.id === 'p2-phil-hotel') {
@@ -608,15 +608,15 @@ function fixStalePairTexts(days: DayPlan[]): void {
       if (node.id === 'd20270216-n2') {
         mapTips(node, (tip) =>
           tip.includes('2 月 12 日去机场')
-            ? tip.replace('2 月 12 日去机场仍用这张来回票', '2 月 20 日去机场仍用这张来回票')
+            ? tip.replace('2 月 12 日去机场仍用这张来回票', '2 月 21 日去机场仍用这张来回票')
             : tip,
         );
         node.tips = (node.tips ?? []).filter((t) => !t.includes('勘误线索'));
         for (const q of node.cost_quotes ?? []) {
           if (q.note?.includes('2 月 10 日进城') || q.item?.includes('SkyBus')) {
             q.note = (q.note ?? '')
-              .replace('2 月 10 日进城，2 月 12 日去机场用同一张来回票', '2 月 17 日进城，2 月 20 日去机场用同一张来回票')
-              .replace('2 月 10 日进城，2 月 12 日去机场', '2 月 17 日进城，2 月 20 日去机场');
+              .replace('2 月 10 日进城，2 月 12 日去机场用同一张来回票', '2 月 17 日进城，2 月 21 日去机场用同一张来回票')
+              .replace('2 月 10 日进城，2 月 12 日去机场', '2 月 17 日进城，2 月 21 日去机场');
           }
         }
       }
@@ -639,8 +639,8 @@ function fixStalePairTexts(days: DayPlan[]): void {
         for (const q of node.cost_quotes ?? []) {
           if (q.note?.includes('2 月 12 日进城') || q.note?.includes('2 月 15 日去机场')) {
             q.note = q.note
-              .replace('2 月 12 日进城，2 月 15 日去机场用同一张来回票', '2 月 20 日进城，2 月 28 日去机场用同一张来回票')
-              .replace('2 月 12 日进城，2 月 15 日去机场', '2 月 20 日进城，2 月 28 日去机场');
+              .replace('2 月 12 日进城，2 月 15 日去机场用同一张来回票', '2 月 21 日进城，2 月 25 日去机场用同一张来回票')
+              .replace('2 月 12 日进城，2 月 15 日去机场', '2 月 21 日进城，2 月 25 日去机场');
           }
         }
       }
@@ -672,7 +672,7 @@ function fixStalePairTexts(days: DayPlan[]): void {
 
     for (const edge of day.edges) {
       if (edge.label?.includes('喀斯喀特改在 2 月 18 日')) {
-        edge.label = edge.label.replace('喀斯喀特改在 2 月 18 日', '喀斯喀特改在 2 月 20 日');
+        edge.label = edge.label.replace('喀斯喀特改在 2 月 18 日', '喀斯喀特改在 2 月 21 日');
       }
     }
   }

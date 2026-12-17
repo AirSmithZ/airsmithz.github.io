@@ -332,7 +332,7 @@ function pairDays(startIndex: number): DayPlan[] {
   ]);
 
   const town = day(startIndex + 2, '2027-02-27', '周六', '逛镇，下午取车。米尔福德若改期，这一天改飞', [
-    pine('p0302-pine', 'Pinewood Queenstown', ['镇里这几项走路。3 月 1 日若取消，这一天改飞米尔福德，落地后再取车。']),
+    pine('p0302-pine', 'Pinewood Queenstown', ['镇里这几项走路。2 月 26 日若取消，这一天改飞米尔福德，落地后再取车。']),
     place('p0302-shark', '鲨鱼快艇', 'attraction', SHARK, {
       play: 'speedboat',
       tips: ['Hydro Attack。一人一条，水上 15 分钟。'],

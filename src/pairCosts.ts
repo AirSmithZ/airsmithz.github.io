@@ -80,7 +80,7 @@ export function applyPairCosts(itinerary: Itinerary): void {
 
   for (const extra of itinerary.meta.expense_extras ?? []) {
     if (extra.item === '油费') {
-      // 两人版新西兰自驾边（取车后）OSRM 里程重算：3/2 8.4 + 3/3 194.2 + 3/4 111.8 = 314.4 km。
+      // 两人版新西兰自驾边（取车后）OSRM 里程重算：2/27 8.4 + 3/1 194.2 + 3/2 111.8 = 314.4 km。
       // 单价沿用四人基线口径：103.76 纽元 / 555.9 km，再按原备注汇率 3.7575 折人民币后取整。
       const km = 314.4;
       const nzd = round2((103.76 / 555.9) * km);
@@ -90,7 +90,7 @@ export function applyPairCosts(itinerary: Itinerary): void {
       extra.per_person = round2(cny / 2);
       extra.in_total = true;
       extra.note =
-        `两人版按现有路线边重算：一辆车 ${km} 公里。3 月 2 日取车后回松木 8.4，3 月 3 日 194.2，3 月 4 日还车前 111.8。` +
+        `两人版按现有路线边重算：一辆车 ${km} 公里。2 月 27 日取车后回松木 8.4，3 月 1 日 194.2，3 月 2 日还车前 111.8。` +
         `${nzd} 纽元按 3.7575 折成 ${cny} 元。里程来源 pairNz 自驾边 OSRM 米数（2026-12-05）；取车前打车去 Apex、还车后打车回松木不计油费。` +
         `两人平分人均 ${extra.per_person} 元。旧四人版 555.9 公里 / 390 元仅四人基线使用。`;
     }
