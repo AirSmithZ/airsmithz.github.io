@@ -714,8 +714,8 @@ function patchMelbourne(days: DayPlan[]): void {
 }
 
 function patchHobart(days: DayPlan[]): void {
-  const d20 = dayOn(days, '2027-02-20', '霍巴特');
-  const d22 = dayOn(days, '2027-02-22', '霍巴特');
+  const d20 = dayOn(days, '2027-02-21', '霍巴特');
+  const d22 = dayOn(days, '2027-02-23', '霍巴特');
   if (!d20) return;
 
   addOptional(
@@ -771,7 +771,7 @@ function patchHobart(days: DayPlan[]): void {
 }
 
 function patchQueenstown(days: DayPlan[]): void {
-  const dTown = dayOn(days, '2027-03-02', '皇后镇');
+  const dTown = dayOn(days, '2027-02-27', '皇后镇');
   if (!dTown) return;
 
   const anchor =

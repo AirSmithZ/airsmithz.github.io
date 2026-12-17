@@ -271,7 +271,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         region: '墨尔本',
         coord_source: '澳新行程整理',
         tips: [
-          '仍住 Absolute Collins。两人版墨尔本多一天菲利普岛团，退房改到 2 月 20 日。',
+          '仍住 Absolute Collins。两人版墨尔本含菲利普岛 + City walk，退房改到 2 月 21 日。',
           '今日抱团一日团，不按自驾写路线。接送暂定酒店 Absolute Collins（用户已确认口径），墨尔本市区内一般可接送。',
           '运营商候选（未预订）：Visit Melbourne 登记的 Extragreen Holidays Group 一日团，成人约 133–196 澳元，页面写明含 Maru + 企鹅归巢门票与空调大巴；集合点为市区定点（Grand Hyatt / Lonsdale 等），是否改酒店上门以下单页为准。另有 Extragreen 私人团页面写 CBD 可接，但 Maru 为自费，与上者不是同一含票口径。',
         ],
@@ -527,21 +527,43 @@ function annotateShiftedFlights(days: DayPlan[]): void {
       }
     }
 
-    if (day.date === '2027-02-20' && day.region === '霍巴特') {
+    if (day.date === '2027-02-21' && day.region === '霍巴特') {
+      day.label = '06:50–08:05 飞霍巴特。市区，不去集市';
       for (const node of day.nodes) {
         if (node.id === 'd20270218-n1') {
           node.tips = [
-            '退房。06:50 起飞（捷星 JQ701），按起飞前 2 小时，04:50 前到机场。SkyBus 4:00 起有车。航班日期已按 2 月 20 日复核（Kayak 2026-12-16），未出票。',
+            '退房。06:50 起飞（捷星 JQ701），按起飞前 2 小时，04:50 前到机场。SkyBus 4:00 起有车。航班日期已按 2 月 21 日复核（Kayak 2026-12-17），未出票。',
+          ];
+        }
+        if (node.id === 'd20270218-n3') {
+          node.tips = [
+            ...(node.tips ?? []).filter((t) => !t.includes('Kayak') && !t.includes('JQ701')),
+            'Kayak 2026-12-17 按 2 月 21 日查：捷星 06:50–08:05 直飞（时刻与 JQ701 公开时刻表一致，flight.info 写有效至 2027-03-06），单人约 99 美元（页面 1 位乘客，Economy）。同日 Kayak Best/最便宜是晚班维珍约 96 美元（22:10–23:30），不适合同日市区，故仍用早班。未出票。',
           ];
         }
         if (node.id === 'd20270218-n4') {
-          const tips = (node.tips ?? []).filter((t) => !t.includes('Kayak 2026-12-16 复核同班'));
-          if (!tips.some((t) => t.includes('Kayak 2026-12-16'))) {
-            tips.push(
-              'Kayak 2026-12-16 按 2 月 20 日复核同班：JQ701 06:50–08:05，单人约 77 美元（页面 1 位乘客）。与行程一致。未出票。',
-            );
-          }
-          node.tips = tips;
+          node.start_time = '08:05';
+          node.tips = [
+            ...(node.tips ?? []).filter((t) => !t.includes('Kayak') && !t.includes('JQ701')),
+            '08:05 到。Kayak 2026-12-17：早班捷星约 USD 99/人（1 位乘客页）；未出票，不计入已确认总额。',
+          ];
+          node.cost_label = '墨尔本→霍巴特 JQ701，Kayak 约 USD 99/人，未计入';
+          node.cost_quotes = [
+            quote(
+              '墨尔本→霍巴特，捷星 JQ701',
+              'AUD',
+              null,
+              null,
+              false,
+              'Kayak 2026-12-17：单人约 USD 99（页面 1 位乘客）。未出票，不计入已确认总额。',
+            ),
+          ];
+        }
+      }
+      for (const edge of day.edges) {
+        if (edge.from === 'd20270218-n3' && edge.to === 'd20270218-n4') {
+          edge.label = '飞机，捷星 JQ701，06:50–08:05，约 1 小时 15 分';
+          edge.route_source = 'Kayak 2026-12-17；未出票';
         }
       }
     }
@@ -636,7 +658,7 @@ function fixStalePairTexts(days: DayPlan[]): void {
       if (node.id === 'd20270219-n2') {
         mapTips(node, (tip) =>
           tip.includes('从周日改到周五')
-            ? '当天周日。分享里的班期按 2 月 21 日再核。'
+            ? '当天周一。分享里的班期按 2 月 22 日再核。'
             : tip,
         );
       }
@@ -729,13 +751,95 @@ function annotatePairNotes(days: DayPlan[]): void {
   fixStalePairTexts(days);
 }
 
-function reconnectCrossDay(itinerary: Itinerary, sydneyDay: DayPlan, philDay: DayPlan): void {
-  const edges = itinerary.cross_day_edges ?? [];
-  itinerary.cross_day_edges = edges.filter(
-    (edge) =>
-      !(edge.from === 'd20270215-n5' && edge.to === 'd20270216-s1') &&
-      !(edge.from === 'd20270217-n6' && edge.to === 'd20270218-n1'),
-  );
+/** 墨尔本多一天：巷弄与拱廊 City walk（Whats On Melbourne 官方路线，避开已有的皇家拱廊/图书馆日）。 */
+function melbourneCityWalkDay(dayIndex: number, date: string): DayPlan {
+  const hotel = place('p2-melcw-hotel', 'Absolute Collins Apartments', 'hotel', { lat: -37.81586, lng: 144.96603 }, {
+    region: '墨尔本',
+    address: '70 Collins Street',
+    coord_source: '澳新行程整理',
+    tips: [
+      '仍住 Absolute Collins，住到 2 月 21 日（两人版含菲利普岛 + City walk，共 4 晚）。',
+      '4 晚报价未按新日期重查；旧 3 晚 1008 澳元报价见 2 月 17 日入住当晚，不能当作本晚确认价。',
+    ],
+    cost_label: '已计入 2 月 17 日的住宿报价（3 晚旧报价，4 晚未重查）',
+    cost_quotes: [
+      quote(
+        '已计入 2 月 17 日的住宿报价',
+        'AUD',
+        null,
+        null,
+        false,
+        '旧 Booking 3 晚 1008 澳元记在入住当晚；现为 4 晚，未按 2/17-2/21 重查',
+      ),
+    ],
+  });
+  const degraves = place('p2-melcw-degraves', 'Degraves Street', 'attraction', { lat: -37.8173386, lng: 144.9636001 }, {
+    region: '墨尔本',
+    address: 'Degraves Street, Melbourne',
+    coord_source: 'Wikipedia Degraves Street',
+    play: 'city',
+    tips: [
+      'City walk 起点附近：Flinders Street 车站对面的巷弄，咖啡馆与街拍。',
+      '路线参考 Whats On Melbourne「Iconic laneways and arcades walk」（约 2.4 公里、约 2 小时）。不重复已排的皇家拱廊主线，改走巷弄与 Block Arcade。',
+    ],
+  });
+  const centre = place('p2-melcw-centre', 'Centre Place', 'attraction', { lat: -37.8166149, lng: 144.9655393 }, {
+    region: '墨尔本',
+    address: 'Centre Place, Melbourne',
+    coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+    play: 'city',
+    tips: ['紧邻 Degraves 的窄巷，咖啡与街头艺术。来源：Whats On Melbourne 巷弄路线。'],
+  });
+  const hosier = place('p2-melcw-hosier', 'Hosier Lane', 'attraction', { lat: -37.8163585, lng: 144.9690767 }, {
+    region: '墨尔本',
+    address: 'Hosier Lane, Melbourne',
+    coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+    play: 'city',
+    tips: ['街头艺术巷。Heart of the city / 巷弄路线常见停点；开放参观，无门票。'],
+  });
+  const block = place('p2-melcw-block', 'The Block Arcade', 'attraction', { lat: -37.8155831, lng: 144.9643273 }, {
+    region: '墨尔本',
+    address: '282 Collins Street, Melbourne',
+    coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+    play: 'city',
+    tips: ['1893 年玻璃顶拱廊。与已排的皇家拱廊不同；Whats On Melbourne 巷弄路线第 6 站。'],
+  });
+  const hardware = place('p2-melcw-hardware', 'Hardware Lane / Hardware Street', 'attraction', { lat: -37.8121863, lng: 144.9605751 }, {
+    region: '墨尔本',
+    address: 'Hardware Street, Melbourne',
+    coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+    play: 'city',
+    tips: ['欧式露天餐饮巷一带。坐标取自 Nominatim 的 Hardware Street（CBD）；现场按标牌走 Hardware Lane。'],
+  });
+  const back = place('p2-melcw-back', '回到 Absolute Collins', 'hotel', { lat: -37.81586, lng: 144.96603 }, {
+    region: '墨尔本',
+    address: '70 Collins Street',
+    coord_source: '澳新行程整理',
+    tips: ['走回公寓。次日早班飞霍巴特。'],
+  });
+
+  const straight = (meters: number) => Math.max(1, Math.round(meters / 80));
+
+  return {
+    day_index: dayIndex,
+    date,
+    weekday: weekdayOf(date),
+    label: 'City walk：巷弄与拱廊',
+    region: '墨尔本',
+    nodes: [hotel, degraves, centre, hosier, block, hardware, back],
+    edges: [
+      { id: 'e-p2-melcw-1', from: hotel.id, to: degraves.id, type: 'primary', transport_mode: 'walk', duration_minutes: straight(269), distance_meters: 269, label: '步行去 Degraves Street。直线约 0.27 公里、约 3 分钟', route_source: '直线（坐标 Wikipedia / 公寓节点）2026-12-17' },
+      { id: 'e-p2-melcw-2', from: degraves.id, to: centre.id, type: 'primary', transport_mode: 'walk', duration_minutes: straight(188), distance_meters: 188, label: '步行到 Centre Place。直线约 0.19 公里、约 2 分钟', route_source: '直线（坐标 Wikipedia / Nominatim）2026-12-17' },
+      { id: 'e-p2-melcw-3', from: centre.id, to: hosier.id, type: 'primary', transport_mode: 'walk', duration_minutes: straight(312), distance_meters: 312, label: '步行到 Hosier Lane。直线约 0.31 公里、约 4 分钟', route_source: '直线（Nominatim）2026-12-17' },
+      { id: 'e-p2-melcw-4', from: hosier.id, to: block.id, type: 'primary', transport_mode: 'walk', duration_minutes: straight(426), distance_meters: 426, label: '步行到 Block Arcade。直线约 0.43 公里、约 5 分钟', route_source: '直线（Nominatim）2026-12-17' },
+      { id: 'e-p2-melcw-5', from: block.id, to: hardware.id, type: 'primary', transport_mode: 'walk', duration_minutes: straight(501), distance_meters: 501, label: '步行到 Hardware 一带。直线约 0.50 公里、约 6 分钟', route_source: '直线（Nominatim）2026-12-17' },
+      { id: 'e-p2-melcw-6', from: hardware.id, to: back.id, type: 'primary', transport_mode: 'walk', duration_minutes: straight(630), distance_meters: 630, label: '走回 Absolute Collins。直线约 0.63 公里、约 8 分钟', route_source: '直线（Nominatim / 公寓节点）2026-12-17' },
+    ],
+  };
+}
+
+function reconnectCrossDay(itinerary: Itinerary, sydneyDay: DayPlan, philDay: DayPlan, melCw: DayPlan): void {
+  itinerary.cross_day_edges = itinerary.cross_day_edges ?? [];
   itinerary.cross_day_edges.push(
     {
       id: 'xd-p2-syd2-syd3',
@@ -771,8 +875,19 @@ function reconnectCrossDay(itinerary: Itinerary, sydneyDay: DayPlan, philDay: Da
       route_source: 'estimate',
     },
     {
-      id: 'xd-p2-phil-hba',
+      id: 'xd-p2-phil-melcw',
       from: 'p2-phil-back',
+      to: 'p2-melcw-hotel',
+      type: 'primary',
+      transport_mode: 'walk',
+      duration_minutes: 0,
+      distance_meters: 0,
+      label: '跨日续住墨尔本，次日 City walk',
+      route_source: 'estimate',
+    },
+    {
+      id: 'xd-p2-melcw-hba',
+      from: 'p2-melcw-back',
       to: 'd20270218-n1',
       type: 'primary',
       transport_mode: 'walk',
@@ -784,6 +899,7 @@ function reconnectCrossDay(itinerary: Itinerary, sydneyDay: DayPlan, philDay: Da
   );
   void sydneyDay;
   void philDay;
+  void melCw;
 }
 
 /** 在克隆基线上插入两人专属澳洲天，并顺延后续日期。 */
@@ -810,11 +926,20 @@ export function applyPairAustralia(itinerary: Itinerary): void {
   const phil = philipIslandDay(0, philDate);
   days.splice(gor + 1, 0, phil);
 
+  const philIdx = days.findIndex((day) => day.nodes.some((n) => n.id === 'p2-phil-hotel'));
+  if (philIdx < 0) {
+    throw new Error('applyPairAustralia: 找不到菲利普岛日');
+  }
+  const melCwDate = addDays(days[philIdx].date, 1);
+  shiftDayDates(days, philIdx + 1, 1);
+  const melCw = melbourneCityWalkDay(0, melCwDate);
+  days.splice(philIdx + 1, 0, melCw);
+
   patchSydneyStay(days);
   patchMelbourneStay(days);
   patchCairnsStay(days);
   annotateShiftedFlights(days);
   annotatePairNotes(days);
-  reconnectCrossDay(itinerary, syd3, phil);
+  reconnectCrossDay(itinerary, syd3, phil, melCw);
   reindex(days);
 }

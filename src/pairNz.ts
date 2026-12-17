@@ -14,13 +14,9 @@ const roadOf = roads as unknown as Record<string, [number, number][]>;
 
 
 const WATERFRONT = { lat: -42.88437, lng: 147.33112 };
-const BROOKE = { lat: -42.88481, lng: 147.33285 };
-const MONA = { lat: -42.8126877, lng: 147.2612436 };
-const WELLINGTON = { lat: -42.896007, lng: 147.2373052 };
-const BATTERY = { lat: -42.8882045, lng: 147.3332835 };
 
 const HOBART_STAY_NOTE =
-  '两人续住到 2 月 28 日退房，共 8 晚（入住日随两人版顺延后为 2 月 20 日）。官网直订 book-directonline.com 2026-12-16：2 成人 1 间 Studio Room，促销价 2152 澳元（原价 2690），含税费，未下单；另有同价不可退、以及 2690 标准价。最小的 Hotel Room 未在该引擎列出。停车另计，每晚 20 澳元。';
+  '两人续住到 2 月 25 日退房，共 4 晚（入住日随两人版顺延后为 2 月 21 日）。旧报价官网直订 book-directonline.com 2026-12-16：2 成人 1 间 Studio Room，促销价 2152 澳元（原为 8 晚、2/20–2/28），含税费，未下单。现晚数与日期已变，2152 澳元不能当作 4 晚确认价；未按 2/21–2/25 重查。停车另计，每晚 20 澳元（旧页）。';
 
 function waterfront(id: string, name: string, tips: string[], quotes: CostQuote[] = [], costLabel?: string): TripNode {
   const node: TripNode = {
@@ -56,26 +52,26 @@ function applyPairHobartStay(days: DayPlan[]): void {
     for (const node of item.nodes) {
       if (node.id === 'd20270218-n6') {
         node.tips = [
-          '入住，住到 2 月 28 日。' + HOBART_STAY_NOTE,
-          '20 日入住（两人版顺延后）。Kayak 2026-12-16：墨尔本→霍巴特捷星 JQ701 06:50–08:05 直飞，单人约 77 美元（页面显示 1 位乘客；两人未在同页锁定）。入住从 14:00 开始，可以先寄存行李。未出票。',
+          '入住，住到 2 月 25 日。' + HOBART_STAY_NOTE,
+          '21 日入住（两人版含墨尔本 City walk 后顺延）。Kayak 2026-12-17：墨尔本→霍巴特捷星 JQ701 06:50–08:05 直飞，单人约 99 美元（页面 1 位乘客）。入住从 14:00 开始，可以先寄存行李。未出票。',
         ];
-        node.cost_label = '霍巴特公寓 8 晚，两人 2152 澳元';
+        node.cost_label = '霍巴特公寓：旧 8 晚 2152 澳元报价（现 4 晚未重查）';
         node.cost_quotes = [
           quote(
-            '霍巴特公寓 8 晚，Studio Room',
+            '霍巴特公寓（旧 8 晚报价，现 4 晚未重查）',
             'AUD',
             1076,
             2152,
-            true,
-            HOBART_STAY_NOTE,
+            false,
+            HOBART_STAY_NOTE + ' 不计入已确认总额，直至按 4 晚重查。',
           ),
         ];
       }
       if (node.id === 'd20270219-n1' || node.id === 'd20270220-n1') {
-        node.tips = ['仍住 Hobart Waterfront Apartments，住到 2 月 28 日。', ...(node.tips ?? []).filter((tip) => !tip.startsWith('仍住'))];
-        node.cost_label = '已计入 2 月 20 日的 8 晚报价';
+        node.tips = ['仍住 Hobart Waterfront Apartments，住到 2 月 25 日。', ...(node.tips ?? []).filter((tip) => !tip.startsWith('仍住'))];
+        node.cost_label = '已计入入住当晚的住宿报价（旧 8 晚价，4 晚未重查）';
         node.cost_quotes = [
-          quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
+          quote('已计入入住当晚的住宿报价', 'AUD', null, null, false, '旧 8 晚 2152 澳元不能当作 4 晚确认价；这里不重复计入'),
         ];
       }
     }
@@ -83,178 +79,74 @@ function applyPairHobartStay(days: DayPlan[]): void {
 }
 
 function hobartStayDays(startIndex: number): DayPlan[] {
-  // 活动草案来自 agent-sync/hobart-feb21-25-draft-2026-12-11.md，按顺延后的星期排进空着的续住日。
-  // 用户 2026-12-17 要求把这些闲置空行程换掉。活动写成行程节点，票和渡轮仍未订。
-  const stayTips = (extra: string[]) => [
-    '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
-    ...extra,
-    '这一晚已计入 2 月 20 日的 8 晚报价。',
+  // 用户 2026-12-17：删除原 2/23–2/26 活动天（惠灵顿山 / Battery Point / MONA / 市区轻松走）。
+  // 墨尔本多一天后霍巴特段为 2/21–2/24，无周六 → 萨拉曼卡集市不排进行程。
+  const stayTips = [
+    '仍住 Hobart Waterfront Apartments，住到 2 月 25 日。',
+    '本段霍巴特没有周六，萨拉曼卡集市（仅周六）不在停留期内，未排进行程。',
+    '大卫公园可走；Van Diemen\'s 资料写周六 12:00–21:00，周三是否营业出发前再核，不编造营业时间。',
+    '飞新西兰是 2 月 25 日，旅客申报在出发前 24 小时内填，也就是 2 月 24 日，地址 Pinewood Queenstown。',
+    '这一晚对应旧 8 晚报价记账日已失效；4 晚未重查。',
   ];
-  const stayQuote = () => [
-    quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
-  ];
-  const hotel = (id: string, extra: string[]) =>
-    waterfront(id, 'Hobart Waterfront Apartments', stayTips(extra), stayQuote(), '已计入 2 月 20 日的 8 晚报价');
-
-  const wellington = place('p0223-wellington', 'kunanyi / 惠灵顿山', 'attraction', WELLINGTON, {
+  const stay = waterfront(
+    'p0224-stay',
+    'Hobart Waterfront Apartments',
+    stayTips,
+    [quote('已计入入住当晚的住宿报价', 'AUD', null, null, false, '旧 8 晚 2152 澳元不能当作 4 晚确认价；这里不重复计入')],
+    '已计入入住当晚的住宿报价（旧 8 晚价，4 晚未重查）',
+  );
+  const park = place('d20270220-n3', '大卫公园', 'attraction', { lat: -42.88637, lng: 147.32865 }, {
     region: '霍巴特',
-    address: 'kunanyi / Mount Wellington, Tasmania',
-    coord_source: 'OpenStreetMap Nominatim',
-    tips: [
-      '周二 MONA 闭馆，这一天排惠灵顿山。草案里的海滨散步可以顺路，不另排一天。',
-      '从公寓驾车去山顶，OSRM 2026-12-17：20.4 公里、约 29 分钟。山顶风大，出发前看天气。未订车。',
-    ],
-  });
-  const battery = place('p0224-battery', 'Battery Point', 'attraction', BATTERY, {
-    region: '霍巴特',
-    address: 'Battery Point, Hobart, Tasmania',
-    coord_source: 'OpenStreetMap Nominatim',
-    tips: [
-      '周三 MONA 闭馆，这一天在市区和 Battery Point 轻松走。',
-      '从公寓步行，OSRM 2026-12-17：约 0.65 公里、9 分钟。',
-      '若 2 月 21 日 Pennicott 取消，可以把巡航补到这天。',
-    ],
-  });
-  const pier = place('p0225-pier', 'Brooke Street Pier', 'transit', BROOKE, {
-    region: '霍巴特',
-    address: 'Brooke Street Pier, Franklin Wharf, Hobart',
-    coord_source: 'OpenStreetMap Nominatim',
-    tips: ['MONA 渡轮从这里出发，草案写约 30 分钟，票价 From $32。未订。'],
-  });
-  const mona = place('p0225-mona', 'MONA', 'attraction', MONA, {
-    region: '霍巴特',
-    address: '655 Main Road, Berriedale, Hobart',
-    coord_source: 'OpenStreetMap Nominatim',
-    tips: [
-      '周四 MONA 开放。坐渡轮去，馆内午饭可看 The Source，开放日再核。',
-      '周一 2 月 22 日也开放，若想改到周一，这天改成市区轻松走。',
-      '抵达有 99 级台阶；无障碍走隧道，需告知船上工作人员。渡轮和门票未订。',
-    ],
-    cost_quotes: [
-      quote('MONA 渡轮', 'AUD', 32, null, false, '官网草案记录 From $32，未订，不计入总额'),
-    ],
-  });
-  const friday = place('p0226-city', '霍巴特市区', 'attraction', WATERFRONT, {
-    region: '霍巴特',
-    address: '3 Brooke St, Hobart',
+    address: "St David's Park, Hobart",
     coord_source: '澳新行程整理',
     tips: [
-      '周五可以再去 MONA，或在市区轻松走。MONA 已排在 2 月 25 日，这天按轻松市区。',
-      '晚上整理行李。',
+      '原与萨拉曼卡集市同段；集市因无周六已去掉，公园仍可散步。',
+      '从公寓步行约几分钟。',
     ],
   });
-
-  const d23Stay = hotel('p0223-stay', ['周二 MONA 闭馆，安排惠灵顿山。']);
-  const d24Stay = hotel('p0224-stay', ['周三 MONA 闭馆，安排 Battery Point。']);
-  const d25Stay = hotel('p0225-stay', ['周四去 MONA，渡轮未订。']);
-  const d26Stay = hotel('p0226-stay', [
-    '周五轻松市区，晚上整理行李。',
-    '飞新西兰是 2 月 28 日，旅客申报在出发前 24 小时内填，也就是 2 月 27 日，地址 Pinewood Queenstown。',
-  ]);
-  const d27Stay = hotel('p0227-stay', ['占位日：萨拉曼卡集市会挪到本日周六。']);
+  const creamery = place('d20270220-n4', "Van Diemen's Land Creamery", 'restaurant', { lat: -42.88221, lng: 147.3332 }, {
+    region: '霍巴特',
+    address: 'Constitution Dock, Hobart',
+    coord_source: '澳新行程整理',
+    is_optional: true,
+    tips: [
+      '宪法码头浮动冰淇淋船。资料写周六 12:00–21:00（vdlcreamery / Discover Tasmania 笔记）；今天是周三，是否开门出发前再核，不假设营业。',
+      '可选。',
+    ],
+  });
 
   return [
     {
       day_index: startIndex,
-      date: '2027-02-23',
-      weekday: '周二',
-      label: '惠灵顿山',
-      region: '霍巴特',
-      nodes: [d23Stay, wellington],
-      edges: [
-        {
-          id: 'e-p0223-wellington',
-          from: d23Stay.id,
-          to: wellington.id,
-          type: 'primary',
-          transport_mode: 'taxi',
-          duration_minutes: 29,
-          distance_meters: 20358,
-          label: '去惠灵顿山。OSRM 驾车：20.4 公里、约 29 分钟。车费没有标价',
-          route_source: 'OSRM 2026-12-17',
-        },
-      ],
-    },
-    {
-      day_index: startIndex + 1,
       date: '2027-02-24',
       weekday: '周三',
-      label: 'Battery Point',
+      label: '大卫公园；本段无周六萨拉曼卡集市',
       region: '霍巴特',
-      nodes: [d24Stay, battery],
+      nodes: [stay, park, creamery],
       edges: [
         {
-          id: 'e-p0224-battery',
-          from: d24Stay.id,
-          to: battery.id,
+          id: 'e-p0224-park',
+          from: stay.id,
+          to: park.id,
           type: 'primary',
           transport_mode: 'walk',
-          duration_minutes: 9,
-          distance_meters: 649,
-          label: '步行到 Battery Point。OSRM：约 0.65 公里、9 分钟',
-          route_source: 'OSRM 2026-12-17',
+          duration_minutes: 3,
+          distance_meters: 250,
+          label: '步行到大卫公园。直线约 0.25 公里、约 3 分钟',
+          route_source: '直线估算 2026-12-17',
         },
-      ],
-    },
-    {
-      day_index: startIndex + 2,
-      date: '2027-02-25',
-      weekday: '周四',
-      label: 'MONA 渡轮',
-      region: '霍巴特',
-      nodes: [d25Stay, pier, mona],
-      edges: [
         {
-          id: 'e-p0225-pier',
-          from: d25Stay.id,
-          to: pier.id,
-          type: 'primary',
+          id: 'e-p0224-creamery',
+          from: park.id,
+          to: creamery.id,
+          type: 'alternative',
           transport_mode: 'walk',
-          duration_minutes: 2,
-          distance_meters: 161,
-          label: '步行到 Brooke Street Pier。OSRM：约 0.16 公里、2 分钟',
-          route_source: 'OSRM 2026-12-17',
-        },
-        {
-          id: 'e-p0225-mona',
-          from: pier.id,
-          to: mona.id,
-          type: 'primary',
-          transport_mode: 'ferry',
-          duration_minutes: 30,
-          label: 'MONA 渡轮，约 30 分钟。From $32，未订',
-          route_source: 'MONA 官网草案记录',
-        },
-      ],
-    },
-    {
-      day_index: startIndex + 3,
-      date: '2027-02-26',
-      weekday: '周五',
-      label: '市区轻松走，整理行李',
-      region: '霍巴特',
-      nodes: [d26Stay, friday],
-      edges: [
-        {
-          id: 'e-p0226-city',
-          from: d26Stay.id,
-          to: friday.id,
-          type: 'primary',
-          transport_mode: 'walk',
-          duration_minutes: 0,
-          label: '从公寓出发，在市区轻松走',
+          duration_minutes: 7,
+          distance_meters: 590,
+          label: '可选：步行到宪法码头冰淇淋船。直线约 0.59 公里、约 7 分钟',
           route_source: 'estimate',
         },
       ],
-    },
-    {
-      day_index: startIndex + 4,
-      date: '2027-02-27',
-      weekday: '周六',
-      label: '续住霍巴特。当天活动还没定',
-      region: '霍巴特',
-      nodes: [d27Stay],
-      edges: [],
     },
   ];
 }
@@ -373,14 +265,14 @@ function pairDays(startIndex: number): DayPlan[] {
       address: '48 Hamilton Road',
     });
 
-  const arrive = day(startIndex, '2027-02-28', '周日', '12:25 霍巴特起飞，21:15 到皇后镇（NZ 经奥克兰）', [
+  const arrive = day(startIndex, '2027-02-25', '周四', '12:25 霍巴特起飞，21:15 到皇后镇（NZ 经奥克兰）', [
     place('p0228-hba', '霍巴特机场', 'airport', HBA, {
       region: '霍巴特',
       start_time: '12:25',
       coord_source: '原方案',
       tips: [
-        'Kayak 2026-12-16 性价比首选（Best）：新西兰航空 NZ196 12:25 霍巴特→奥克兰，转 NZ627 19:20→21:15 皇后镇；单人约 354 美元（页面 1 位乘客）。含手提；托运行李另计。未出票。',
-        '同日更贵对照：澳航经悉尼约 11:25–21:05，单人约 518 美元。更便宜有捷星经澳过夜班，性价比与衔接需另核。',
+        'Kayak 2026-12-17 性价比首选（Best）：新西兰航空 12:25 霍巴特→奥克兰，转 19:20→21:15 皇后镇；单人约 340 美元（页面 1 位乘客，Economy Cabin）。含 1 件手提；托运行李另计。未出票。时刻对照公开表为 NZ196 + NZ627。',
+        '同日更便宜有经墨尔本过夜班（约 299 美元），衔接差，不作首选。',
         '奥克兰过境 / 签证与托运行李规则下单前再核。',
       ],
       cost_quotes: [
@@ -390,7 +282,7 @@ function pairDays(startIndex: number): DayPlan[] {
           null,
           null,
           false,
-          'Kayak 2026-12-16 Best：约 USD 354/人（页面 1 位乘客）；两人合计未锁定。未出票，不计入已确认总额',
+          'Kayak 2026-12-17 Best：约 USD 340/人（页面 1 位乘客）；两人合计未锁定。未出票，不计入已确认总额',
         ),
       ],
     }),
@@ -405,23 +297,23 @@ function pairDays(startIndex: number): DayPlan[] {
       tips: ['21:15 到。当晚住松木，不排景点。'],
     }),
     pine('p0228-pine', 'Pinewood Queenstown', [
-      '住到 3 月 5 日早上。这几晚没有标价，不计入开销。',
-      '皇后镇弹性休整日本轮先不加，列为待选；不压缩米尔福德与瓦纳卡环线。',
+      '住到 3 月 3 日早上退房（当晚起飞）。两人版多一天 City walk，松木约 6 晚；这几晚没有标价，不计入开销。',
+      '已加一天滨湖 City walk，不压缩米尔福德与瓦纳卡环线。',
     ]),
   ], [
-    { ...hop('e0228-hba', 'p0228-hba', 'p0228-akl', 'flight', 205, '飞机，新西兰航空 NZ196，12:25–17:50，约 3 小时 25 分'), route_source: 'Kayak 2026-12-16；未出票' },
-    { ...hop('e0228-akl', 'p0228-akl', 'p0228-airport', 'flight', 115, '飞机，新西兰航空 NZ627，19:20–21:15，约 1 小时 55 分'), route_source: 'Kayak 2026-12-16；未出票' },
+    { ...hop('e0228-hba', 'p0228-hba', 'p0228-akl', 'flight', 205, '飞机，新西兰航空 NZ196，12:25–17:50，约 3 小时 25 分'), route_source: 'Kayak 2026-12-17；未出票' },
+    { ...hop('e0228-akl', 'p0228-akl', 'p0228-airport', 'flight', 115, '飞机，新西兰航空 NZ627，19:20–21:15，约 1 小时 55 分'), route_source: 'Kayak 2026-12-17；未出票' },
     hop('e0228-1', 'p0228-airport', 'p0228-pine', 'taxi', 14, '到松木。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
   ]);
 
-  const milford = day(startIndex + 1, '2027-03-01', '周一', '飞米尔福德，酒店接。当天取消就改成逛镇', [
+  const milford = day(startIndex + 1, '2027-02-26', '周五', '飞米尔福德，酒店接。当天取消就改成逛镇', [
     pine('p0301-pine', 'Pinewood Queenstown'),
     place('p0301-milford', '米尔福德，酒店接', 'attraction', HANGAR, {
       play: 'flight',
       start_time: '10:00',
       tips: [
         '酒店接，不自己开去机库。沙蝇、防滑鞋、防水外套。',
-        '当天若取消，这一天改成逛镇，飞机改到 3 月 2 日。',
+        '当天若取消，这一天改成逛镇，飞机改到次日（逛镇日）。',
       ],
       cost_quotes: [quote('米尔福德固定翼往返', 'CNY', 2745, 5490, true, '原方案人均 2745 元。含船，不含午餐')],
     }),
@@ -439,7 +331,7 @@ function pairDays(startIndex: number): DayPlan[] {
     hop('e0301-m4', 'p0301-boat', 'p0301-back', 'flight', 0, '飞回皇后镇，酒店送回松木'),
   ]);
 
-  const town = day(startIndex + 2, '2027-03-02', '周二', '逛镇，下午取车。米尔福德若改期，这一天改飞', [
+  const town = day(startIndex + 2, '2027-02-27', '周六', '逛镇，下午取车。米尔福德若改期，这一天改飞', [
     pine('p0302-pine', 'Pinewood Queenstown', ['镇里这几项走路。3 月 1 日若取消，这一天改飞米尔福德，落地后再取车。']),
     place('p0302-shark', '鲨鱼快艇', 'attraction', SHARK, {
       play: 'speedboat',
@@ -468,7 +360,7 @@ function pairDays(startIndex: number): DayPlan[] {
     place('p0302-apex', 'Apex 皇后镇机场', 'transit', APEX, {
       address: '32 Lucas Place',
       tips: [
-        '3 月 1 日飞成的话，这天下午 17:29 前取车。柜台内取，或超时用密码锁盒。',
+        '前一日米尔福德若飞成，这天下午 17:29 前取车。柜台内取，或超时用密码锁盒。',
         '这次租车天数没有标价。中国驾照带原件和英文翻译。松木车位有限，先让他们留一个。',
         'Glenorchy 以北可能是碎石路：进入 Paradise 前必须核对租车合同是否允许非铺装道路。',
       ],
@@ -484,7 +376,45 @@ function pairDays(startIndex: number): DayPlan[] {
     hop('e0302-7', 'p0302-apex', 'p0302-back', 'taxi', 11, '开车回松木。OSRM：8.4 公里、11 分钟', 8400),
   ]);
 
-  const drive = day(startIndex + 3, '2027-03-03', '周三', '开车：跳伞、两棵树、14:00 靶场、吉布斯顿看银河', [
+  
+  const citywalk = day(startIndex + 3, '2027-02-28', '周日', 'City walk：滨湖码头到花园半岛', [
+    pine('p2-qtcw-pine', 'Pinewood Queenstown', ['空闲日滨湖散步，不排收费项目。']),
+    place('p2-qtcw-bay', 'Queenstown Bay Beach', 'attraction', { lat: -45.0329753, lng: 168.6583059 }, {
+      play: 'city',
+      address: 'Marine Parade / Beach Street, Queenstown',
+      coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+      tips: [
+        '滨湖 City walk 起点。来源：citybyday Queenstown Waterfront Walk；另参考 Freewalks / Queenstown Pocket 花园环线。',
+        '从松木步行到湾区，沿湖看 Remarkables，不买票也能走公共岸线。',
+      ],
+    }),
+    place('p2-qtcw-steamer', 'Steamer Wharf / Earnslaw 码头一带', 'attraction', { lat: -45.0332545, lng: 168.6577993 }, {
+      play: 'city',
+      address: 'Steamer Wharf, Beach Street, Queenstown',
+      coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+      tips: [
+        'TSS Earnslaw 等游船出发一带；本空闲日不强制登船。游船时长与票价出发前再核。',
+        '继续沿公共步道走向花园半岛。',
+      ],
+    }),
+    place('p2-qtcw-gardens', 'Queenstown Gardens 半岛环线', 'attraction', { lat: -45.0363315, lng: 168.6617071 }, {
+      play: 'city',
+      address: 'Queenstown Gardens, Queenstown',
+      coord_source: 'OpenStreetMap Nominatim 2026-12-17',
+      tips: [
+        '花园半岛环线：Freewalks 约 2.5 公里、45 分钟至 1 小时；Queenstown Pocket 约 2 公里、40 分钟。免费。',
+        '与收费项目（鲨鱼快艇、缆车等）分开的空闲日。',
+      ],
+      cost_quotes: [quote('免费', 'CNY', 0, 0, true)],
+    }),
+    pine('p2-qtcw-back', '走回松木', ['沿原路或市区街巷走回。']),
+  ], [
+    { ...hop('e-p2-qtcw-1', 'p2-qtcw-pine', 'p2-qtcw-bay', 'walk', 14, '步行到湾区沙滩。OSRM 约 1.1 公里、约 14 分钟（按步行折算）', 1082), route_source: 'OSRM 2026-12-17' },
+    { ...hop('e-p2-qtcw-2', 'p2-qtcw-bay', 'p2-qtcw-steamer', 'walk', 1, '沿岸到 Steamer Wharf。OSRM 约 50 米', 51), route_source: 'OSRM 2026-12-17' },
+    { ...hop('e-p2-qtcw-3', 'p2-qtcw-steamer', 'p2-qtcw-gardens', 'walk', 17, '步行到 Queenstown Gardens。OSRM 约 1.4 公里、约 17 分钟（按步行折算）', 1377), route_source: 'OSRM 2026-12-17' },
+    { ...hop('e-p2-qtcw-4', 'p2-qtcw-gardens', 'p2-qtcw-back', 'walk', 24, '走回松木。OSRM 约 1.9 公里、约 24 分钟（按步行折算）', 1919), route_source: 'OSRM 2026-12-17' },
+  ]);
+  const drive = day(startIndex + 4, '2027-03-01', '周一', '开车：跳伞、两棵树、14:00 靶场、吉布斯顿看银河', [
     pine('p0303-pine', 'Pinewood Queenstown', ['07:20 出发。车上不放行李。']),
     place('p0303-sky', '瓦纳卡跳伞', 'attraction', SKYDIVE, {
       play: 'skydive',
@@ -515,7 +445,7 @@ function pairDays(startIndex: number): DayPlan[] {
       duration_minutes: 120,
       dwell_basis: 'stated',
       dwell_note: '14:00–16:00',
-      tips: ['13:45 前到。还未下单；按两人版更新后的行程日 2027-03-03，场次 14:00。自己开车，不买班车。护照要带。进农场限速 30 公里。巴雷特现场另买，没有单价。'],
+      tips: ['13:45 前到。还未下单；按两人版更新后的行程日 2027-03-01，场次 14:00。自己开车，不买班车。护照要带。进农场限速 30 公里。巴雷特现场另买，没有单价。'],
       cost_quotes: [quote('Real Guns 基础射击', 'NZD', 169, 338, true, '原方案人均 169 纽元。不折成人民币')],
     }),
     place('p0303-crown', '皇冠山脉鞍部', 'attraction', CROWN, {
@@ -555,7 +485,7 @@ function pairDays(startIndex: number): DayPlan[] {
     hop('e0303-8', 'p0303-gibb', 'p0303-back', 'taxi', 38, '开车回松木。OSRM：33.4 公里、38 分钟', 33400),
   ]);
 
-  const glenorchy = day(startIndex + 4, '2027-03-04', '周四', 'Glenorchy + Paradise 环线。傍晚还车', [
+  const glenorchy = day(startIndex + 5, '2027-03-02', '周二', 'Glenorchy + Paradise 环线。傍晚还车', [
     pine('p0304-pine', 'Pinewood Queenstown', [
       '替换原但尼丁蓝企鹅日。Queenstown → Twelve Mile Delta → Bob\'s Cove → Bennetts Bluff → Glenorchy → Paradise（可选）。',
       'Glenorchy 无加油站；以北手机信号有限，提前下载离线地图。雨后泥泞、涉水需现场判断。',
@@ -614,16 +544,16 @@ function pairDays(startIndex: number): DayPlan[] {
     { ...hop('e0304-8', 'p0304-apex', 'p0304-back', 'taxi', 12, '打车回松木。车费没有标价'), route_source: 'estimate；未写入伪几何', geometry: undefined },
   ]);
 
-  const leave = day(startIndex + 5, '2027-03-05', '周五', '20:30 离开皇后镇。经奥克兰、浦东回成都（未出票）', [
+  const leave = day(startIndex + 6, '2027-03-03', '周三', '20:30 离开皇后镇。经奥克兰、浦东回成都（未出票）', [
     pine('p0305-pine', 'Pinewood Queenstown', [
       '退房。20:30 起飞，按国际航班起飞前 3 小时，17:30 前到机场。',
     ]),
     place('p0305-airport', '皇后镇机场', 'airport', ZQN, {
       start_time: '20:30',
       tips: [
-        '计划航班（未出票）：Kayak 2026-12-16 Best，新西兰航空 + 国航，20:30 皇后镇起飞，次日 15:00 到成都；经奥克兰停 1 小时 35 分、上海浦东停 4 小时 30 分。单人约 536 美元（页面 1 位乘客）。',
-        '首段：新西兰航空 NZ628 皇后镇→奥克兰（Kayak 核对笔记写 NZ628；公开时刻表同为 20:30 离港）。奥克兰之后国航各段航班号：Kayak 列表/详情快照未读出，不编造。',
-        '同日更便宜约 498 美元，但墨尔本自行转机更重，不作为首选。含 self-transfer 提示；过境 / 行李与两人合计下单前再核。美元参考价不折入已确认人民币总额（仓库无可靠 USD 汇率口径）。',
+        '计划航班（未出票）：Kayak 2026-12-17 Best/最便宜，新西兰航空经奥克兰、浦东，20:30 皇后镇起飞，次日约 15:00 到成都（页面 8:30 pm – 3:00 pm+1）；经奥克兰停 1 小时 35 分、上海浦东停 4 小时 30 分。单人约 534 美元（页面 1 位乘客）。',
+        '首段时刻与公开表 NZ628（ZQN 20:30）一致；Kayak 列表页未展开航班号。奥克兰之后国航各段航班号：本次快照未读出，不编造。',
+        '同日亦有约 540 美元的 NZ+国航等同路径选项。过境 / 行李与两人合计下单前再核。美元参考价不折入已确认人民币总额。',
       ],
       cost_quotes: [
         quote(
@@ -632,7 +562,7 @@ function pairDays(startIndex: number): DayPlan[] {
           null,
           null,
           false,
-          'Kayak 2026-12-16 Best：约 USD 536/人（页面 1 位乘客）。首段 NZ628；国航段航班号快照未读出。未出票，不计入已确认总额。',
+          'Kayak 2026-12-17 Best：约 USD 534/人（页面 1 位乘客）。首段对照 NZ628；国航段航班号快照未读出。未出票，不计入已确认总额。',
         ),
       ],
     }),
@@ -640,109 +570,39 @@ function pairDays(startIndex: number): DayPlan[] {
     hop('e0305-1', 'p0305-pine', 'p0305-airport', 'taxi', 14, '去机场。OSRM：9.6 公里、14 分钟。车费没有标价', 9600),
   ]);
 
-  return [arrive, milford, town, drive, glenorchy, leave];
+  return [arrive, milford, town, citywalk, drive, glenorchy, leave];
 }
 
 
 /**
- * 萨拉曼卡集市只在周六开。顺延后该段落在 2 月 22 日周一，挪到 2 月 27 日周六。
- * Lark / Drunken Admiral 不依赖集市，仍留在 2 月 22 日。
+ * 霍巴特段现为 2/21-2/24，没有周六。萨拉曼卡集市（仅周六）不排进两人行程。
+ * 从基线挪过来的集市节点删掉；大卫公园与冰淇淋已放在 2 月 24 日续住日。
  */
-function moveSalamancaToSaturday(itinerary: Itinerary): void {
-  const mon = itinerary.days.find((d) => d.date === '2027-02-22');
-  const sat = itinerary.days.find((d) => d.date === '2027-02-27');
-  if (!mon || !sat) return;
-
-  const moveIds = new Set(['d20270220-n2', 'd20270220-n3', 'd20270220-n4']);
-  const moved = mon.nodes.filter((n) => moveIds.has(n.id));
-  if (moved.length === 0) return;
-
-  const hotel = mon.nodes.find((n) => n.id === 'd20270220-n1');
-  mon.nodes = mon.nodes.filter((n) => !moveIds.has(n.id) && n.id !== 'd20270220-n6');
-  mon.edges = mon.edges.filter(
-    (e) =>
-      !moveIds.has(e.from) &&
-      !moveIds.has(e.to) &&
-      e.from !== 'd20270220-n6' &&
-      e.to !== 'd20270220-n6',
-  );
-  mon.label = '续住霍巴特。市区餐饮可选';
-  if (hotel) {
-    hotel.tips = [
-      '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
-      '萨拉曼卡集市只在周六，已改到 2 月 27 日。本日无集市行程；Lark / Drunken Admiral 等餐饮可选。',
-      '周一 MONA 开放。MONA 已排在周四 2 月 25 日，这天保留市区餐饮可选。',
-    ];
-  }
-
-  const stay = sat.nodes.find((n) => n.id === 'p0227-stay') ?? sat.nodes[0];
-  if (!stay) return;
-
-  // 冰淇淋资料写周六营业，与集市同段一起挪到周六
-  for (const node of moved) {
-    if (node.id === 'd20270220-n4') {
-      // keep Saturday hours tip
+function stripSalamancaMarket(itinerary: Itinerary): void {
+  const drop = new Set(['d20270220-n2', 'd20270220-n3', 'd20270220-n4', 'd20270220-n6']);
+  for (const day of itinerary.days) {
+    if (day.region !== '霍巴特') continue;
+    // 2 月 24 日续住日自己挂了公园与冰淇淋，不要再清。
+    if (day.date === '2027-02-24') continue;
+    const before = day.nodes.length;
+    day.nodes = day.nodes.filter((n) => !drop.has(n.id));
+    day.edges = day.edges.filter((e) => !drop.has(e.from) && !drop.has(e.to));
+    if (day.nodes.length !== before) {
+      day.label = '续住霍巴特。市区餐饮可选';
+      const hotel = day.nodes.find((n) => n.category === 'hotel');
+      if (hotel) {
+        const tip = '萨拉曼卡集市只在周六；本段霍巴特停留不含周六，集市未排进两人行程。Lark / Drunken Admiral 等餐饮可选。';
+        if (!(hotel.tips ?? []).some((t) => t.includes('萨拉曼卡集市只在周六'))) {
+          hotel.tips = [...(hotel.tips ?? []).filter((t) => !t.includes('萨拉曼卡')), tip];
+        }
+      }
     }
   }
-
-  stay.tips = [
-    '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
-    '本日萨拉曼卡集市（周六 8:30–15:00）、大卫公园，以及宪法码头冰淇淋船（资料写周六 12:00–21:00）。',
-    '这一晚已计入 2 月 20 日的 8 晚报价。',
-  ];
-  sat.label = '萨拉曼卡集市、大卫公园、冰淇淋';
-  sat.nodes = [stay, ...moved];
-  sat.edges = [
-    {
-      id: 'e-p0227-stay-market',
-      from: stay.id,
-      to: 'd20270220-n2',
-      type: 'primary',
-      transport_mode: 'walk',
-      duration_minutes: 2,
-      distance_meters: 190,
-      label: '步行，2 分钟，直线 0.19 公里',
-      route_source: 'estimate',
-    },
-    {
-      id: 'e-d20270220-n2-d20270220-n3',
-      from: 'd20270220-n2',
-      to: 'd20270220-n3',
-      type: 'primary',
-      transport_mode: 'walk',
-      duration_minutes: 1,
-      distance_meters: 120,
-      label: '步行，1 分钟，直线 0.12 公里',
-      route_source: 'estimate',
-    },
-    {
-      id: 'e-d20270220-n3-d20270220-n4',
-      from: 'd20270220-n3',
-      to: 'd20270220-n4',
-      type: 'primary',
-      transport_mode: 'walk',
-      duration_minutes: 7,
-      distance_meters: 590,
-      label: '步行，7 分钟，直线 0.59 公里',
-      route_source: 'estimate',
-    },
-    {
-      id: 'e-d20270220-n4-p0227-stay',
-      from: 'd20270220-n4',
-      to: stay.id,
-      type: 'primary',
-      transport_mode: 'walk',
-      duration_minutes: 4,
-      distance_meters: 290,
-      label: '步行回公寓，4 分钟，直线 0.29 公里。喀斯喀特在 2 月 20 日',
-      route_source: 'estimate',
-    },
-  ];
 }
-
 /** 删掉顺延后的基督城及以后南岛四人线，补上霍巴特续住，再接两人的皇后镇几天。 */
 export function applyPairNewZealand(itinerary: Itinerary): void {
-  const kept = itinerary.days.filter((item) => item.date < '2027-02-23');
+  // 墨尔本多一天后：霍巴特基线日为 2/21 抵达、2/22 Pennicott、2/23 市区餐饮；2/24 起由本函数续写。
+  const kept = itinerary.days.filter((item) => item.date < '2027-02-24');
   applyPairHobartStay(kept);
   const start = (kept[kept.length - 1]?.day_index ?? 0) + 1;
   const hobart = hobartStayDays(start);
@@ -751,7 +611,7 @@ export function applyPairNewZealand(itinerary: Itinerary): void {
     'p0228-stay',
     'Hobart Waterfront Apartments',
     [
-      '退房。公寓 10:00 前退房。12:25 起飞（NZ196），按国际航班起飞前 3 小时，09:25 前到机场。Kayak 2026-12-16 查询；未出票。',
+      '退房。公寓 10:00 前退房。12:25 起飞（NZ196），按国际航班起飞前 3 小时，09:25 前到机场。Kayak 2026-12-17 查询；未出票。',
     ],
   );
   added[0].nodes = [checkout, ...added[0].nodes];
@@ -800,17 +660,26 @@ export function applyPairNewZealand(itinerary: Itinerary): void {
   itinerary.cross_day_edges = (itinerary.cross_day_edges ?? []).filter(
     (edge) => live.has(edge.from) && live.has(edge.to),
   );
-  const stayIds = ['d20270220-n1', ...hobart.map((item) => item.nodes[0].id), 'p0228-stay'];
-  for (let i = 0; i < stayIds.length - 1; i += 1) {
-    itinerary.cross_day_edges.push(stayHop(`xd-pair-stay-${i + 1}`, stayIds[i], stayIds[i + 1]));
+  const hbaArriveHotel = kept.find((d) => d.date === '2027-02-21')?.nodes.find((n) => n.id === 'd20270218-n6');
+  const hbaPenn = kept.find((d) => d.date === '2027-02-22')?.nodes.find((n) => n.id === 'd20270219-n1');
+  const hbaDin = kept.find((d) => d.date === '2027-02-23')?.nodes.find((n) => n.id === 'd20270220-n1');
+  const chain = [
+    hbaArriveHotel?.id,
+    hbaPenn?.id,
+    hbaDin?.id,
+    ...hobart.map((item) => item.nodes[0].id),
+    'p0228-stay',
+  ].filter(Boolean) as string[];
+  for (let i = 0; i < chain.length - 1; i += 1) {
+    itinerary.cross_day_edges.push(stayHop('xd-pair-stay-' + (i + 1), chain[i], chain[i + 1]));
   }
-  moveSalamancaToSaturday(itinerary);
+  stripSalamancaMarket(itinerary);
 }
 
 const PAIR_QUEENSTOWN: DigestStop = {
   region: '皇后镇',
   country: '新西兰',
-  when: '2 月 28 日–3 月 5 日',
+  when: '2 月 25 日–3 月 3 日',
   items: [
     { icon: '✈️', text: '霍巴特经奥克兰到皇后镇' },
     { icon: '🛩️', text: '米尔福德，酒店接' },
@@ -823,6 +692,7 @@ const PAIR_QUEENSTOWN: DigestStop = {
     { icon: '🎯', text: 'Real Guns' },
     { icon: '🌌', text: '吉布斯顿看银河' },
     { icon: '🏞', text: 'Glenorchy / Paradise 环线' },
+    { icon: '🚶', text: '滨湖 City walk' },
   ],
 };
 
@@ -846,23 +716,22 @@ export function digestForParty(party: 2 | 4): DigestStop[] {
     if (stop.region === '墨尔本') {
       return {
         ...stop,
-        when: '2 月 17–19 日',
+        when: '2 月 17–20 日',
         items: [
           ...stop.items,
           { icon: '🦘', text: 'Maru Koala（含可选 Quokka）' },
           { icon: '🐧', text: '菲利普岛企鹅归巢' },
+          { icon: '🚶', text: '巷弄与拱廊 City walk' },
         ],
       };
     }
     if (stop.region === '霍巴特') {
       return {
         ...stop,
-        when: '2 月 20–27 日',
+        when: '2 月 21–24 日',
         items: [
           ...stop.items,
-          { icon: '🏞', text: '惠灵顿山' },
-          { icon: '🚶', text: 'Battery Point' },
-          { icon: '⛴', text: 'MONA 渡轮' },
+          { icon: '🚶', text: '大卫公园（本段无周六萨拉曼卡集市）' },
         ],
       };
     }
