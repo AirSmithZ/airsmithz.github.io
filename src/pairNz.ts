@@ -754,10 +754,10 @@ export function applyPairNewZealand(itinerary: Itinerary): void {
   stripSalamancaMarket(itinerary);
 }
 
-const PAIR_QUEENSTOWN: DigestStop = {
+const PAIR_QUEENSTOWN_BEFORE: DigestStop = {
   region: '皇后镇',
   country: '新西兰',
-  when: '2 月 25 日–3 月 3 日',
+  when: '2 月 25–28 日',
   items: [
     { icon: '✈️', text: '霍巴特经奥克兰到皇后镇' },
     { icon: '🛩️', text: '米尔福德，酒店接' },
@@ -765,12 +765,31 @@ const PAIR_QUEENSTOWN: DigestStop = {
     { icon: '🦘', text: '几维鸟园' },
     { icon: '🚠', text: '天际线缆车' },
     { icon: '🛷', text: '天际线滑板' },
+    { icon: '🚶', text: '滨湖 City walk' },
+    { icon: '🌌', text: '27、28 日晚上吉布斯顿看银河' },
+  ],
+};
+
+const PAIR_WANAKA: DigestStop = {
+  region: '瓦纳卡',
+  country: '新西兰',
+  when: '3 月 1 日',
+  items: [
     { icon: '🪂', text: '瓦纳卡跳伞' },
     { icon: '🏞', text: '瓦纳卡的树' },
     { icon: '🎯', text: 'Real Guns' },
+    { icon: '🏞', text: '箭镇' },
     { icon: '🌌', text: '吉布斯顿看银河' },
+  ],
+};
+
+const PAIR_QUEENSTOWN_AFTER: DigestStop = {
+  region: '皇后镇',
+  country: '新西兰',
+  when: '3 月 2–3 日',
+  items: [
     { icon: '🏞', text: 'Glenorchy / Paradise 环线' },
-    { icon: '🚶', text: '滨湖 City walk' },
+    { icon: '✈️', text: '3 月 3 日离开皇后镇' },
   ],
 };
 
@@ -822,5 +841,5 @@ export function digestForParty(party: 2 | 4): DigestStop[] {
     }
     return stop;
   });
-  return [...beforeNz, PAIR_QUEENSTOWN];
+  return [...beforeNz, PAIR_QUEENSTOWN_BEFORE, PAIR_WANAKA, PAIR_QUEENSTOWN_AFTER];
 }
