@@ -109,7 +109,7 @@ function hop(
 
 function sydneyDay3(dayIndex: number, date: string): DayPlan {
   const hotelTips = [
-    '仍住 Luxury Stay。两人版多住第三晚，退房改到 2 月 17 日。Booking.com 2026-12-16 对 2/14–2/17 显示不可订，第三晚不另写确认报价。',
+    '仍住 Luxury Stay。两人版多住第三晚，退房改到 2 月 17 日。Booking.com 2026-12-17 对 2/14–2/17 仍不可订，第三晚不另写确认报价。',
     '当天动线：上午邦迪 Icebergs + 一段悬崖步道；中午鱼市场；下午 QVB → 海德公园 → 圣玛丽大教堂。',
     '餐饮：抵达日已挂唐人街 / Messina 可选节点；本日鱼市场海鲜见鱼市场 tips。价格未核实。',
   ];
@@ -272,7 +272,8 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         coord_source: '澳新行程整理',
         tips: [
           '仍住 Absolute Collins。两人版墨尔本多一天菲利普岛团，退房改到 2 月 20 日。',
-          '今日抱团一日团，不按自驾写路线。接送暂定酒店接送（用户已确认口径），墨尔本市区内一般可接送。运营商与是否含门票未核实，不编造。',
+          '今日抱团一日团，不按自驾写路线。接送暂定酒店 Absolute Collins（用户已确认口径），墨尔本市区内一般可接送。',
+          '运营商候选（未预订）：Visit Melbourne 登记的 Extragreen Holidays Group 一日团，成人约 133–196 澳元，页面写明含 Maru + 企鹅归巢门票与空调大巴；集合点为市区定点（Grand Hyatt / Lonsdale 等），是否改酒店上门以下单页为准。另有 Extragreen 私人团页面写 CBD 可接，但 Maru 为自费，与上者不是同一含票口径。',
         ],
         dwell_basis: 'skip',
         dwell_note: '不估停留：住处，不是一处游览',
@@ -281,8 +282,8 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         region: '墨尔本',
         address: 'Absolute Collins Apartments（暂定酒店接送；市区内一般可接送）',
         tips: [
-          '集合/上下车暂定酒店接送（用户已确认口径），墨尔本市区内一般可接送。',
-          '发车时刻、是否含门票、取消政策未核实，当前不编造。',
+          '集合/上下车暂定酒店 Absolute Collins（用户已确认口径），墨尔本市区内一般可接送。',
+          '候选 Extragreen Holidays Group 公开集合点在 CBD 定点；若选该团需确认能否改酒店接。发车时刻与取消政策以下单页为准，未预订。',
           '坐标用 Absolute Collins 已有住宿坐标，不再用 Federation Square 占位。',
         ],
         coord_confidence: 'high',
@@ -297,7 +298,7 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
           '普通入园票与 Quokka 互动体验分开报价；15:15 场次来自收藏笔记，必须回官网核对。',
         ],
         cost_quotes: [
-          quote('Maru 普通入园票', 'AUD', null, null, false, '未核实；与 Quokka 体验分开'),
+          quote('Maru 普通入园票', 'AUD', 33, 66, false, '官网 marukoalapark.com.au/maru-pricing 2026-12-17：成人 A$33（价目自 2024-12-27 起）。若一日团已含门票则不另付；不计入已确认总额。与 Quokka 体验分开'),
           quote('Maru Quokka 互动体验', 'AUD', null, null, false, '可选；场次/年龄/价格未核实'),
         ],
       }),
@@ -318,10 +319,10 @@ function philipIslandDay(dayIndex: number, date: string): DayPlan {
         play: 'animal',
         tips: [
           '墨尔本出发约 90–120 分钟，过桥后到观景台约 20 分钟。每晚日落前后归巢。',
-          '普通观景与升级观景档位分开；票价未核实。旺季夜间返程预留缓冲。',
+          '普通观景与升级观景档位分开。官网预订页 2026-12-17 展示的是当前日期价（如 3 Park Pass General Viewing From A$58.50），不是 2027-02-19 出行日锁价；出行日票价未核实。若选含票一日团则不另购。旺季夜间返程预留缓冲。',
         ],
         cost_quotes: [
-          quote('企鹅归巢普通观景', 'AUD', null, null, false, '未核实'),
+          quote('企鹅归巢普通观景', 'AUD', null, null, false, '2027-02-19 出行日未锁价；官网现价仅作参考，不写入确认价'),
           quote('企鹅归巢升级观景', 'AUD', null, null, false, '未核实；可选升级'),
         ],
       }),
@@ -400,14 +401,15 @@ function patchSydneyStay(days: DayPlan[]): void {
     for (const node of day.nodes) {
       if (node.id === 'd20270214-n6') {
         node.tips = [
-          '先入住放行李，住到 2 月 17 日（两人版 3 晚）。Booking.com 2026-12-16：Luxury Stay in Sydney CBD 对 2/14–2/17 显示不可订；近邻日期参考 2/15–2/17 两晚起价约 1130.45 澳元。不把旧列表价改写成确认价。',
+          '先入住放行李，住到 2 月 17 日（两人版 3 晚）。Booking.com 2026-12-17 再查：Luxury Stay in Sydney CBD 对 2/14–2/17 仍不可订；近邻参考 2/15–2/17 两晚起价约 1125.91 澳元、单晚约 633–658 澳元。不把近邻价写成确认价；旧四人列表价继续标未重查。',
           ...(node.tips ?? []).filter((tip) => !tip.includes('住到')),
         ];
       }
-      if (node.id === 'd20270215-n1') {
+      if (node.id === 'd20270215-n1' || node.id === 'p2-syd3-hotel') {
+        const tips = (node.tips ?? []).filter((tip) => !tip.startsWith('仍住') && !tip.includes('Booking.com 2026-12'));
         node.tips = [
-          '仍住 Luxury Stay，住到 2 月 17 日。',
-          ...(node.tips ?? []).filter((tip) => !tip.startsWith('仍住')),
+          '仍住 Luxury Stay，住到 2 月 17 日。Booking.com 2026-12-17：所选 3 晚仍不可订，第三晚无确认价。',
+          ...tips,
         ];
       }
     }
@@ -415,25 +417,61 @@ function patchSydneyStay(days: DayPlan[]): void {
 }
 
 function patchMelbourneStay(days: DayPlan[]): void {
+  const stayNote =
+    'Booking.com 2026-12-17：Absolute Collins Apartments，2 成人 1 间，2027-02-17 入住至 02-20 退房共 3 晚；One-Bedroom Superior Apartment 标价 938 澳元 + 税费 70 澳元 = 1008 澳元。未下单。押金另计 300 澳元（离店后退还规则以店方为准）。';
+  const included = quote(
+    '已计入 2 月 17 日的 3 晚报价',
+    'AUD',
+    null,
+    null,
+    false,
+    '3 晚 1008 澳元记在入住当晚，这里不重复计入',
+  );
   for (const day of days) {
     for (const node of day.nodes) {
       if (node.id === 'd20270216-n3') {
         node.tips = [
-          '入住，住到 2 月 20 日（两人版含菲利普岛日，共 3 晚）。Booking.com 2026-12-16：Absolute Collins 对 2/17–2/20 显示不可订；近邻 2/15–2/18 三晚起价约 968.36 澳元。不写确认价。',
-          ...(node.tips ?? []).filter((tip) => !tip.includes('住到')),
+          '入住，住到 2 月 20 日（两人版含菲利普岛日，共 3 晚）。' + stayNote,
+          ...(node.tips ?? []).filter((tip) => !tip.includes('住到') && !tip.includes('Booking.com')),
+        ];
+        node.cost_label = '墨尔本公寓 3 晚，两人 1008 澳元（含税）';
+        node.cost_quotes = [
+          quote(
+            '墨尔本 Absolute Collins 3 晚，One-Bedroom Superior',
+            'AUD',
+            504,
+            1008,
+            true,
+            stayNote,
+          ),
         ];
       }
-      if (node.id === 'd20270217-n1' || node.id === 'd20270217-n6') {
+      if (node.id === 'd20270217-n1') {
+        const tips = node.tips ?? [];
+        if (!tips.some((tip) => tip.includes('住到 2 月 20'))) {
+          node.tips = ['仍住 Absolute Collins，住到 2 月 20 日。3 晚报价已记在 2 月 17 日入住当晚。', ...tips];
+        }
+        // 保留十二使徒团等非住宿报价，只替换旧四人住宿分摊
+        const kept = (node.cost_quotes ?? []).filter((q) => !/公寓|住宿|Absolute/.test(q.item));
+        node.cost_quotes = [...kept, included];
+      }
+      if (node.id === 'd20270217-n6') {
         const tips = node.tips ?? [];
         if (!tips.some((tip) => tip.includes('住到 2 月 20'))) {
           node.tips = ['仍住 Absolute Collins，住到 2 月 20 日。', ...tips];
         }
       }
+      if (node.id === 'p2-phil-hotel') {
+        const tips = (node.tips ?? []).filter((tip) => !tip.includes('已计入 2 月 17'));
+        if (!tips.some((tip) => tip.includes('3 晚报价已记'))) {
+          node.tips = ['3 晚报价已记在 2 月 17 日入住当晚。', ...tips];
+        }
+        node.cost_label = '已计入 2 月 17 日的 3 晚报价';
+        node.cost_quotes = [included];
+      }
     }
   }
 }
-
-/** 日期顺延后，把跟着走的航班钟点与文案落到两人版（不改四人基线）。 */
 function annotateShiftedFlights(days: DayPlan[]): void {
   for (const day of days) {
     if (day.date === '2027-02-17' && day.region === '墨尔本') {
@@ -618,6 +656,20 @@ function fixStalePairTexts(days: DayPlan[]): void {
   }
 }
 
+function patchCairnsStay(days: DayPlan[]): void {
+  for (const day of days) {
+    for (const node of day.nodes) {
+      if (node.name.includes('Aveline') && node.category === 'hotel') {
+        const tip =
+          'Booking.com 2026-12-17 再查：Aveline Dual-Key 对 2/10–2/14 仍不可订；近邻参考自 2/9 起的多晚起价（如 4 晚约 1233 澳元），不能当作本行程确认价。旧四人列表价继续标未重查。';
+        if (!(node.tips ?? []).some((t) => t.includes('Booking.com 2026-12-17'))) {
+          node.tips = [...(node.tips ?? []), tip];
+        }
+      }
+    }
+  }
+}
+
 function annotatePairNotes(days: DayPlan[]): void {
   for (const day of days) {
     if (day.region === '香港') {
@@ -667,7 +719,7 @@ function annotatePairNotes(days: DayPlan[]): void {
         if (!(hotel.tips ?? []).some((t) => t.includes('餐饮候选'))) {
           hotel.tips = [
             ...(hotel.tips ?? []),
-            '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐/门票是否含在团费里未核实。不固化社交价格。',
+            '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。团餐是否含在一日团里未核实；门票是否含取决于所选运营商（见菲利普岛节点候选说明）。不固化社交价格。',
           ];
         }
       }
@@ -760,6 +812,7 @@ export function applyPairAustralia(itinerary: Itinerary): void {
 
   patchSydneyStay(days);
   patchMelbourneStay(days);
+  patchCairnsStay(days);
   annotateShiftedFlights(days);
   annotatePairNotes(days);
   reconnectCrossDay(itinerary, syd3, phil);

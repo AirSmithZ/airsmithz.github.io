@@ -706,7 +706,7 @@ function patchMelbourne(days: DayPlan[]): void {
         replaceTip(
           node,
           '餐饮候选',
-          '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。菲利普岛日团餐/门票是否含在团费里未核实。不固化社交价格。',
+          '餐饮候选：基线已有 Palermo / Max on Hardware；两人版另加女皇市场 Borek、上海街小笼馆、Shujinko、Supper Inn 等可选节点。团餐是否含在一日团里未核实；门票是否含取决于所选运营商（见菲利普岛节点候选说明）。不固化社交价格。',
         );
       }
     }

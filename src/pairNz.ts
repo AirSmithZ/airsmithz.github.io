@@ -79,14 +79,55 @@ function applyPairHobartStay(days: DayPlan[]): void {
 }
 
 function hobartStayDays(startIndex: number): DayPlan[] {
-  const specs: Array<[string, string, string]> = [
-    ['2027-02-23', '周二', '续住霍巴特。当天活动还没定'],
-    ['2027-02-24', '周三', '续住霍巴特。当天活动还没定'],
-    ['2027-02-25', '周四', '续住霍巴特。当天活动还没定'],
-    ['2027-02-26', '周五', '续住霍巴特。当天活动还没定'],
-    ['2027-02-27', '周六', '续住霍巴特。当天活动还没定'],
+  // 活动草案来自 agent-sync/hobart-feb21-25-draft-2026-12-11.md，按顺延后星期重排。
+  // 用户只确认了续住本身，未确认每日活动；只写备注，不生成已确认游览节点。
+  const specs: Array<[string, string, string, string[]]> = [
+    [
+      '2027-02-23',
+      '周二',
+      '续住霍巴特。活动草案未确认',
+      [
+        '草案未确认：MONA 周二闭馆。可考虑惠灵顿山日落 / 海滨散步。',
+        '不把草案写成已确认安排；用户确认前不订 MONA 渡轮或门票。',
+      ],
+    ],
+    [
+      '2027-02-24',
+      '周三',
+      '续住霍巴特。活动草案未确认',
+      [
+        '草案未确认：MONA 周三闭馆。可考虑市区 / Battery Point；若 2 月 21 日 Pennicott 取消可补这天。',
+        '不把草案写成已确认安排。',
+      ],
+    ],
+    [
+      '2027-02-25',
+      '周四',
+      '续住霍巴特。活动草案未确认',
+      [
+        '草案未确认：MONA（渡轮）候选日之一；馆内午饭可看 The Source（开放日再核）。',
+        '渡轮参考 Brooke Street Pier，约 30 分钟，From $32；Peak 班次期含行程日。不写成已订。',
+      ],
+    ],
+    [
+      '2027-02-26',
+      '周五',
+      '续住霍巴特。活动草案未确认',
+      [
+        '草案未确认：可再去 MONA，或轻松市区；晚上整理行李。',
+        '飞新西兰前 24 小时内填旅客申报，地址 Pinewood Queenstown。不把草案写成已确认安排。',
+      ],
+    ],
+    [
+      '2027-02-27',
+      '周六',
+      '续住霍巴特。当天活动还没定',
+      [
+        '占位日：萨拉曼卡集市将由 moveSalamancaToSaturday 挪到本日；在那之前不把未确认草案写成行程。',
+      ],
+    ],
   ];
-  return specs.map(([date, weekday, label], offset) => {
+  return specs.map(([date, weekday, label, draftTips], offset) => {
     const id = `p${date.slice(5).replace('-', '')}-stay`;
     return {
       day_index: startIndex + offset,
@@ -97,7 +138,7 @@ function hobartStayDays(startIndex: number): DayPlan[] {
       nodes: [
         waterfront(id, 'Hobart Waterfront Apartments', [
           '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
-          '当天活动还没定，不把草案写成已确认的安排。',
+          ...draftTips,
           '这一晚已计入 2 月 20 日的 8 晚报价。',
         ], [
           quote('已计入 2 月 20 日的 8 晚报价', 'AUD', null, null, false, '8 晚 2152 澳元记在 2 月 20 日入住当晚，这里不重复计入'),
@@ -470,17 +511,18 @@ function pairDays(startIndex: number): DayPlan[] {
     place('p0305-airport', '皇后镇机场', 'airport', ZQN, {
       start_time: '20:30',
       tips: [
-        '计划航班（未出票）：Kayak 2026-12-16 Best，新西兰航空 + 国航，20:30 皇后镇起飞，次日 15:00 到成都；经奥克兰停 1 小时 35 分、上海浦东停 4 小时 30 分。单人约 536 美元（页面 1 位乘客）。保存页未读出各段航班号，不编造。',
-        '同日更便宜约 498 美元，但墨尔本自行转机更重，不作为首选。含 self-transfer 提示；过境 / 行李与两人合计下单前再核。',
+        '计划航班（未出票）：Kayak 2026-12-16 Best，新西兰航空 + 国航，20:30 皇后镇起飞，次日 15:00 到成都；经奥克兰停 1 小时 35 分、上海浦东停 4 小时 30 分。单人约 536 美元（页面 1 位乘客）。',
+        '首段：新西兰航空 NZ628 皇后镇→奥克兰（Kayak 核对笔记写 NZ628；公开时刻表同为 20:30 离港）。奥克兰之后国航各段航班号：Kayak 列表/详情快照未读出，不编造。',
+        '同日更便宜约 498 美元，但墨尔本自行转机更重，不作为首选。含 self-transfer 提示；过境 / 行李与两人合计下单前再核。美元参考价不折入已确认人民币总额（仓库无可靠 USD 汇率口径）。',
       ],
       cost_quotes: [
         quote(
-          '皇后镇→成都，新西兰航空+国航（经 AKL/PVG）',
+          '皇后镇→成都，NZ628 + 国航（经 AKL/PVG）',
           'AUD',
           null,
           null,
           false,
-          'Kayak 2026-12-16 Best：约 USD 536/人（页面 1 位乘客）。未出票，不计入已确认总额。各段航班号保存页未读出。',
+          'Kayak 2026-12-16 Best：约 USD 536/人（页面 1 位乘客）。首段 NZ628；国航段航班号快照未读出。未出票，不计入已确认总额。',
         ),
       ],
     }),
@@ -519,6 +561,7 @@ function moveSalamancaToSaturday(itinerary: Itinerary): void {
     hotel.tips = [
       '仍住 Hobart Waterfront Apartments，住到 2 月 28 日。',
       '萨拉曼卡集市只在周六，已改到 2 月 27 日。本日无集市行程；Lark / Drunken Admiral 等餐饮可选。',
+      '草案未确认：本日周一 MONA 开放，也可作为 MONA 渡轮候选日（原草案写在顺延前的周一）；未确认前不订票。',
     ];
   }
 
