@@ -9,7 +9,7 @@
         "day_index": 1,
         "date": "2026-12-27",
         "weekday": "周日",
-        "label": "11:50 成都天府飞厦门，夜里在厦门转机",
+        "label": "11:50 成都天府 T2 飞厦门，夜里免费酒店转机",
         "region": "厦门",
         "nodes": [
           {
@@ -20,8 +20,8 @@
             "lng": 104.44571,
             "is_optional": false,
             "tips": [
-              "11:50 厦航 MF8402，截图写成都天府 T…，航站楼号被截断。",
-              "FlightMapper 冬季时刻（2026-10-25 起，每天）：11:55 天府 T2 起飞，14:20 到厦门高崎 T3。截图是 11:50，以出票行程单为准。",
+              "11:50 厦航 MF8402，成都天府 T2 起飞。经济舱，中型机 737，有餐食。到达准点率 96.67%。",
+              "出票行程单：飞行 2 小时 25 分，14:15 到厦门高崎 T3。起降时间均为当地时间。",
               "价格和人数未知，没有填费用。"
             ],
             "cost_quotes": [],
@@ -41,14 +41,15 @@
             "lng": 118.13265,
             "is_optional": false,
             "tips": [
-              "MF8402 到达。FlightMapper 冬季时刻 14:20 到 T3，截图没有写到达时间。",
-              "当晚在厦门等 12 月 28 日 00:10 的 MF825。日历没有写厦门住宿，没有补住处。",
+              "14:15 厦航 MF8402 到高崎 T3。",
+              "跨天中转，停 9 小时 55 分，等 12 月 28 日 00:10 的 MF825。行李直达。出票单含中转免费酒店，酒店名字没写，没有另加住处。",
               "附近餐饮（可选节点，已加在本节点后面，地图上可见）：佰味佳香港餐厅（机场店）（人均约 ¥30–50）、清水宫和殿前小吃街（沙茶面人均约 ¥35）。"
             ],
             "cost_quotes": [],
             "coord_confidence": "high",
             "coord_source": "Photon 2026-12-18，Xiamen Gaoqi International Airport",
             "region": "厦门",
+            "start_time": "14:15",
             "name_en": "Xiamen Gaoqi International Airport",
             "dwell_basis": "skip",
             "dwell_note": "不估停留：这是航班钟点"
@@ -119,7 +120,7 @@
             "type": "primary",
             "transport_mode": "flight",
             "duration_minutes": 145,
-            "label": "飞机，厦航 MF8402 成都天府 → 厦门高崎。截图 11:50 起飞；公开时刻 14:20 到",
+            "label": "飞机，厦航 MF8402 成都天府 T2 11:50 → 厦门高崎 T3 14:15，2 小时 25 分",
             "route_source": "schedule",
             "distance_meters": 1493472
           },
@@ -690,8 +691,8 @@
             "lng": 118.13265,
             "is_optional": false,
             "tips": [
-              "00:10 厦航 MF825 从厦门高崎 T3 起飞，截图写 T3。",
-              "FlightMapper 冬季时刻（2026-10-26 起，周一、周四、周六）：00:05 厦门 T3 起飞，06:00 到巴黎戴高乐 2A。12 月 28 日是周一，在运营日内。截图是 00:10，以出票行程单为准。"
+              "00:10 厦航 MF825，厦门高崎 T3 起飞。经济舱，大型机 787，有餐食。到达准点率 100%。",
+              "出票行程单：飞行 12 小时 50 分，06:00 到巴黎戴高乐 T2A。12 月 28 日是周一。起降时间均为当地时间。"
             ],
             "cost_quotes": [
               {
@@ -719,7 +720,7 @@
             "lng": 2.57108,
             "is_optional": false,
             "tips": [
-              "MF825 到达。按 FlightMapper 冬季时刻 06:00 到 2A；如果按截图 00:10 起飞，到达时间没有核对到。",
+              "06:00 厦航 MF825 到戴高乐 T2A。",
               "之后去酒店放行李。机场进城的交通日历没写，按用户说的通勤坐地铁，连线写机场线/地铁。"
             ],
             "cost_quotes": [],
@@ -962,8 +963,8 @@
             "to": "d20261228-n2",
             "type": "primary",
             "transport_mode": "flight",
-            "duration_minutes": 775,
-            "label": "飞机，厦航 MF825 厦门 → 巴黎戴高乐。截图 00:10 起飞；公开时刻 00:05 起飞、06:00 到",
+            "duration_minutes": 770,
+            "label": "飞机，厦航 MF825 厦门高崎 T3 00:10 → 巴黎戴高乐 T2A 06:00，12 小时 50 分",
             "route_source": "schedule",
             "distance_meters": 9650150
           },
@@ -10237,7 +10238,7 @@
         "type": "primary",
         "transport_mode": "walk",
         "duration_minutes": 0,
-        "label": "跨日，厦门高崎机场过夜转机，等 00:10 的 MF825。厦门住宿日历没写",
+        "label": "跨日，厦门高崎 T3 过夜转机，停 9 小时 55 分，行李直达，中转免费酒店，等 00:10 的 MF825",
         "route_source": "user_hint",
         "distance_meters": 0
       },
@@ -10395,9 +10396,9 @@
         "人数未知。机票和住宿先按 2 人记了暂时列表价：能对上钟点或店名的用那一档，对不上的标明是附近参考，没有标价的航班没有填数字。",
         "坐标用 Photon 查，大致位置。城市内大约 1.5 公里以内写步行。更远的市内通勤写地铁（transport_mode 为 subway）。城际火车、机场火车、RER 也用 subway，标签写火车，沿用澳新数据的写法。",
         "仍标地铁的分钟数是 OSRM 开车路网时间，只作距离参考，不是地铁时刻。改成步行的短途：原先按步行估的分钟数保留；路网距离按每小时 4.5 公里折成步行分钟。",
-        "航班：MF8402 截图 11:50，FlightMapper 冬季时刻 11:55；MF825 截图 00:10，FlightMapper 冬季时刻 00:05 起飞、06:00 到戴高乐。节点时间保留截图。",
+        "航班：成都→巴黎按出票行程单。MF8402 12 月 27 日 11:50 天府 T2 到 14:15 高崎 T3，2 小时 25 分；厦门跨天中转 9 小时 55 分，行李直达，含中转免费酒店；MF825 12 月 28 日 00:10 高崎 T3 到 06:00 戴高乐 T2A，12 小时 50 分。",
         "火车：FR8333 1 月 1 日的下车点和去索伦托的交通没写；FR 8596 1 月 4 日的到达站截图被截断，按佛罗伦萨住宿推断为 Firenze Campo Marte。12 月 31 日菲乌米奇诺 20:00 的火车没有车次。",
-        "12 月 27 日夜里在厦门转机，日历没有写厦门住宿。1 月 5 日、1 月 8 日日历没有安排活动。",
+        "12 月 27 日夜里在厦门转机，出票单写中转免费酒店，没有酒店名字，没有另加住处。1 月 5 日、1 月 8 日日历没有安排活动。",
         "时区：timezone 写 Europe/Paris。意大利同一时区。中国段的航班时间是北京时间。",
         "附近餐饮：按 2026-12-18 整理的餐厅清单，作为可选节点（is_optional）插在对应行程节点后面，并用 alternative 步行线连到该节点。坐标用 Photon 查；佰味佳按埭辽路、Il Santuario 按圣殿广场定位，是大致位置。价格只写在 cost_label 和 tips，不计入费用。"
       ],
@@ -10498,25 +10499,25 @@
       "origin_iata": "TFU",
       "dest_iata": "XMN",
       "depart_at": "2026-12-27T11:50:00+08:00",
-      "arrive_at": "2026-12-27T14:20:00+08:00",
+      "arrive_at": "2026-12-27T14:15:00+08:00",
       "airline": "厦航",
       "flight_numbers": [
         "MF8402"
       ],
       "stops": 0,
-      "duration_minutes": 150,
+      "duration_minutes": 145,
       "quote": {
         "id": "fl-jan-1",
         "origin_iata": "TFU",
         "dest_iata": "XMN",
         "airline": "厦航",
-        "route_label": "成都天府 → 厦门，厦航 MF8402。截图 11:50 起飞；FlightMapper 冬季时刻 11:55–14:20。价格未知",
+        "route_label": "成都天府 T2 → 厦门高崎 T3，厦航 MF8402，11:50–14:15，2 小时 25 分。经济舱，737，有餐食。出票行程单。价格未知",
         "depart_time": "2026-12-27T11:50:00+08:00",
-        "arrive_time": "2026-12-27T14:20:00+08:00",
-        "duration_minutes": 150,
+        "arrive_time": "2026-12-27T14:15:00+08:00",
+        "duration_minutes": 145,
         "stops": 0,
         "source": "manual",
-        "confidence": "medium",
+        "confidence": "high",
         "flight_numbers": [
           "MF8402"
         ],
@@ -10545,13 +10546,13 @@
         "origin_iata": "XMN",
         "dest_iata": "CDG",
         "airline": "厦航",
-        "route_label": "厦门 → 巴黎戴高乐，厦航 MF825。截图 00:10 起飞；FlightMapper 冬季时刻 00:05 起飞、06:00 到。价格未知",
+        "route_label": "厦门高崎 T3 → 巴黎戴高乐 T2A，厦航 MF825，12 月 28 日 00:10–06:00，12 小时 50 分。经济舱，787，有餐食。出票行程单。价格未知",
         "depart_time": "2026-12-28T00:10:00+08:00",
         "arrive_time": "2026-12-28T06:00:00+01:00",
         "duration_minutes": 770,
         "stops": 0,
         "source": "manual",
-        "confidence": "medium",
+        "confidence": "high",
         "flight_numbers": [
           "MF825"
         ],
