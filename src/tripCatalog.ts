@@ -34,7 +34,7 @@ export function tripChoices(): TripChoice[] {
       id: 'anz-2',
       trip: 'anz',
       party: 2,
-      name: '澳新 · 两人',
+      name: '澳新行程',
       meta: `24 天 · ${pair} 段`,
       line: '新西兰改走皇后镇，3 月 3 日离开。',
     },

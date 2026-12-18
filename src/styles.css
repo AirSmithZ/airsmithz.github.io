@@ -457,20 +457,44 @@ button {
 
 .sign-out {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-muted);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.header-end .sign-out {
+  min-height: 44px;
+}
+
+/* 竖屏它贴在分段条右侧，拉高到同一行，避免变成一截掉下来的小按钮。 */
+.is-port .header-end {
+  align-self: stretch;
+}
+
+.is-port .header-end .sign-out {
+  height: 100%;
+  min-height: 44px;
+  padding: 0 2px 0 10px;
 }
 
 .sign-out:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.sign-out:active {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 .sign-out:focus-visible {
@@ -478,9 +502,14 @@ button {
   outline-offset: 2px;
 }
 
-.is-short .sign-out,
-.is-land .sign-out {
+.is-land .sign-out,
+.is-land .header-end .sign-out {
   min-height: 36px;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-out { transition: none; }
 }
 
 .brand-edition {
