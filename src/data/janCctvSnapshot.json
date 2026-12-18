@@ -1,0 +1,951 @@
+{
+  "as_of": "2026-12-18",
+  "note": "法国、意大利行程节点附近、并且能出画面的摄像头。2026-12-18 按每个节点周围重新拉取 https://osirisai.live/api/cctv?bbox=。只保留离任一节点 1 公里内、静帧或直播页能打开的镜头。Skyline 没有 /frame 静帧的，改用它页面上的实时 JPEG，经 osiris 代理。YouTube 走 embed。Autostrade 的 mp4 没有静帧、直链也打不开，没有放进来。更远的高速摄像头不再标在节点旁边。",
+  "radius_meters": 1000,
+  "cameras": [
+    {
+      "id": "sky-it-signoria",
+      "name": "Florence - Piazza della Signoria",
+      "lat": 43.7695,
+      "lng": 11.2558,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive245.jpg"
+    },
+    {
+      "id": "sky-it-pontevecchio",
+      "name": "Florence - Ponte Vecchio",
+      "lat": 43.7687,
+      "lng": 11.253,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive369.jpg"
+    },
+    {
+      "id": "fr-paris-1",
+      "name": "Paris - Eiffel Tower Area",
+      "lat": 48.8584,
+      "lng": 2.2945,
+      "source": "YouTube Live",
+      "embed_url": "https://www.youtube.com/embed/UMuEooW0iAQ?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0"
+    },
+    {
+      "id": "fr-paris-2",
+      "name": "Paris - Louvre Area",
+      "lat": 48.86,
+      "lng": 2.33,
+      "source": "YouTube Live",
+      "embed_url": "https://www.youtube.com/embed/OzYp4NRZlwQ?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0"
+    },
+    {
+      "id": "sky-it-colosseum",
+      "name": "Rome - Colosseum",
+      "lat": 41.8902,
+      "lng": 12.4922,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive181.jpg"
+    },
+    {
+      "id": "sky-it-pantheon",
+      "name": "Rome - Pantheon",
+      "lat": 41.8986,
+      "lng": 12.4769,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive165.jpg"
+    },
+    {
+      "id": "sky-it-navona",
+      "name": "Rome - Piazza Navona",
+      "lat": 41.8992,
+      "lng": 12.4731,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive343.jpg"
+    },
+    {
+      "id": "sky-it-spagna",
+      "name": "Rome - Spanish Steps",
+      "lat": 41.9059,
+      "lng": 12.4827,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive205.jpg"
+    },
+    {
+      "id": "sky-it-trevi",
+      "name": "Rome - Trevi Fountain",
+      "lat": 41.9009,
+      "lng": 12.4833,
+      "source": "SkylineWebcams",
+      "still_url": "https://osirisai.live/api/cctv/proxy?url=https%3A%2F%2Fcdn.skylinewebcams.com%2Flive341.jpg"
+    },
+    {
+      "id": "pubcam-vatican-city-piazza-san-pietro-sint-pieterplein",
+      "name": "Sint Pieterplein",
+      "lat": 41.902235,
+      "lng": 12.457357,
+      "source": "Public Webcam",
+      "embed_url": "https://www.youtube.com/embed/live_stream?channel=UCxIsefyl9g9A5SGWA4FvGIA&autoplay=1&mute=1"
+    }
+  ],
+  "nearby_by_node": [
+    {
+      "node_id": "d20261227-n1",
+      "date": "2026-12-27",
+      "node_name": "成都天府机场",
+      "lat": 30.30355,
+      "lng": 104.44571,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261227-n2",
+      "date": "2026-12-27",
+      "node_name": "厦门高崎机场",
+      "lat": 24.54383,
+      "lng": 118.13265,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n1",
+      "date": "2026-12-28",
+      "node_name": "厦门高崎机场",
+      "lat": 24.54383,
+      "lng": 118.13265,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n2",
+      "date": "2026-12-28",
+      "node_name": "巴黎戴高乐机场",
+      "lat": 49.00689,
+      "lng": 2.57108,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n3",
+      "date": "2026-12-28",
+      "node_name": "Hotel Eiffal Segur",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n4",
+      "date": "2026-12-28",
+      "node_name": "玛黑区",
+      "lat": 48.86038,
+      "lng": 2.36074,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n5",
+      "date": "2026-12-28",
+      "node_name": "蒙马特高地",
+      "lat": 48.88671,
+      "lng": 2.34157,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n6",
+      "date": "2026-12-28",
+      "node_name": "圣心大教堂",
+      "lat": 48.88681,
+      "lng": 2.34302,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261228-n7",
+      "date": "2026-12-28",
+      "node_name": "回到 Hotel Eiffal Segur",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261229-n1",
+      "date": "2026-12-29",
+      "node_name": "Hotel Eiffal Segur 出发",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261229-n2",
+      "date": "2026-12-29",
+      "node_name": "埃菲尔铁塔&香榭丽舍",
+      "lat": 48.85826,
+      "lng": 2.2945,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "fr-paris-1",
+          "name": "Paris - Eiffel Tower Area",
+          "meters": 16,
+          "source": "YouTube Live"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20261229-n3",
+      "date": "2026-12-29",
+      "node_name": "凡尔赛宫",
+      "lat": 48.80443,
+      "lng": 2.12029,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261229-n4",
+      "date": "2026-12-29",
+      "node_name": "回到 Hotel Eiffal Segur",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n1",
+      "date": "2026-12-30",
+      "node_name": "Hotel Eiffal Segur 出发",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n2",
+      "date": "2026-12-30",
+      "node_name": "先贤祠",
+      "lat": 48.84619,
+      "lng": 2.34605,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n3",
+      "date": "2026-12-30",
+      "node_name": "卢森堡公园",
+      "lat": 48.84672,
+      "lng": 2.33641,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n4",
+      "date": "2026-12-30",
+      "node_name": "罗丹美术馆",
+      "lat": 48.85475,
+      "lng": 2.31587,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n5",
+      "date": "2026-12-30",
+      "node_name": "荣军院",
+      "lat": 48.85595,
+      "lng": 2.31334,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n6",
+      "date": "2026-12-30",
+      "node_name": "橘园&杜乐丽花园",
+      "lat": 48.86377,
+      "lng": 2.32266,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "fr-paris-2",
+          "name": "Paris - Louvre Area",
+          "meters": 681,
+          "source": "YouTube Live"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n7",
+      "date": "2026-12-30",
+      "node_name": "海军府",
+      "lat": 48.86694,
+      "lng": 2.3235,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "fr-paris-2",
+          "name": "Paris - Louvre Area",
+          "meters": 906,
+          "source": "YouTube Live"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n8",
+      "date": "2026-12-30",
+      "node_name": "奥赛博物馆",
+      "lat": 48.85992,
+      "lng": 2.32658,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "fr-paris-2",
+          "name": "Paris - Louvre Area",
+          "meters": 250,
+          "source": "YouTube Live"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n9",
+      "date": "2026-12-30",
+      "node_name": "卢浮宫",
+      "lat": 48.86115,
+      "lng": 2.33803,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "fr-paris-2",
+          "name": "Paris - Louvre Area",
+          "meters": 601,
+          "source": "YouTube Live"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20261230-n10",
+      "date": "2026-12-30",
+      "node_name": "回到 Hotel Eiffal Segur",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n1",
+      "date": "2026-12-31",
+      "node_name": "Hotel Eiffal Segur 出发",
+      "lat": 48.84671,
+      "lng": 2.305,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n2",
+      "date": "2026-12-31",
+      "node_name": "巴黎圣母院",
+      "lat": 48.85294,
+      "lng": 2.35005,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n3",
+      "date": "2026-12-31",
+      "node_name": "圣礼拜堂",
+      "lat": 48.85539,
+      "lng": 2.34499,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n4",
+      "date": "2026-12-31",
+      "node_name": "巴黎奥利机场",
+      "lat": 48.73006,
+      "lng": 2.36783,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n5",
+      "date": "2026-12-31",
+      "node_name": "罗马菲乌米奇诺机场",
+      "lat": 41.81539,
+      "lng": 12.22648,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n6",
+      "date": "2026-12-31",
+      "node_name": "菲乌米奇诺机场火车站",
+      "lat": 41.7934,
+      "lng": 12.25194,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n7",
+      "date": "2026-12-31",
+      "node_name": "罗马特米尼站",
+      "lat": 41.9012,
+      "lng": 12.50167,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20261231-n8",
+      "date": "2026-12-31",
+      "node_name": "Hotel Antico Acquedotto",
+      "lat": 41.88527,
+      "lng": 12.53076,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270101-n1",
+      "date": "2027-01-01",
+      "node_name": "Hotel Antico Acquedotto 出发",
+      "lat": 41.88527,
+      "lng": 12.53076,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270101-n2",
+      "date": "2027-01-01",
+      "node_name": "罗马特米尼站",
+      "lat": 41.9012,
+      "lng": 12.50167,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270101-n3",
+      "date": "2027-01-01",
+      "node_name": "那不勒斯阿夫拉戈拉站",
+      "lat": 40.93182,
+      "lng": 14.33157,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270101-n4",
+      "date": "2027-01-01",
+      "node_name": "Villa Elisa Holiday Home",
+      "lat": 40.62706,
+      "lng": 14.3747,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270102-n1",
+      "date": "2027-01-02",
+      "node_name": "Villa Elisa Holiday Home 出发",
+      "lat": 40.62706,
+      "lng": 14.3747,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270102-n2",
+      "date": "2027-01-02",
+      "node_name": "庞贝古城",
+      "lat": 40.75092,
+      "lng": 14.48848,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270102-n3",
+      "date": "2027-01-02",
+      "node_name": "回到 Villa Elisa Holiday Home",
+      "lat": 40.62706,
+      "lng": 14.3747,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n1",
+      "date": "2027-01-03",
+      "node_name": "Villa Elisa Holiday Home 出发",
+      "lat": 40.62706,
+      "lng": 14.3747,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n2",
+      "date": "2027-01-03",
+      "node_name": "那不勒斯中央车站",
+      "lat": 40.85259,
+      "lng": 14.27237,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n3",
+      "date": "2027-01-03",
+      "node_name": "罗马特米尼站",
+      "lat": 41.9012,
+      "lng": 12.50167,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n4",
+      "date": "2027-01-03",
+      "node_name": "Raeli Hotel Regio",
+      "lat": 41.90452,
+      "lng": 12.4998,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n5",
+      "date": "2027-01-03",
+      "node_name": "斗兽场",
+      "lat": 41.89026,
+      "lng": 12.49238,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "sky-it-colosseum",
+          "name": "Rome - Colosseum",
+          "meters": 16,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n6",
+      "date": "2027-01-03",
+      "node_name": "古罗马广场&帕拉蒂尼山",
+      "lat": 41.89164,
+      "lng": 12.48673,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "sky-it-colosseum",
+          "name": "Rome - Colosseum",
+          "meters": 480,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n7",
+      "date": "2027-01-03",
+      "node_name": "博尔盖塞美术馆",
+      "lat": 41.91411,
+      "lng": 12.49211,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n8",
+      "date": "2027-01-03",
+      "node_name": "万神殿",
+      "lat": 41.89862,
+      "lng": 12.47683,
+      "camera_count": 4,
+      "cameras": [
+        {
+          "id": "sky-it-pantheon",
+          "name": "Rome - Pantheon",
+          "meters": 6,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-navona",
+          "name": "Rome - Piazza Navona",
+          "meters": 315,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-trevi",
+          "name": "Rome - Trevi Fountain",
+          "meters": 592,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-spagna",
+          "name": "Rome - Spanish Steps",
+          "meters": 944,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "4 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n9",
+      "date": "2027-01-03",
+      "node_name": "卡比托利欧山",
+      "lat": 41.89325,
+      "lng": 12.48299,
+      "camera_count": 3,
+      "cameras": [
+        {
+          "id": "sky-it-pantheon",
+          "name": "Rome - Pantheon",
+          "meters": 780,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-colosseum",
+          "name": "Rome - Colosseum",
+          "meters": 834,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-trevi",
+          "name": "Rome - Trevi Fountain",
+          "meters": 851,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "3 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270103-n10",
+      "date": "2027-01-03",
+      "node_name": "回到 Raeli Hotel Regio",
+      "lat": 41.90452,
+      "lng": 12.4998,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n1",
+      "date": "2027-01-04",
+      "node_name": "Raeli Hotel Regio 出发",
+      "lat": 41.90452,
+      "lng": 12.4998,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n2",
+      "date": "2027-01-04",
+      "node_name": "圣彼得大教堂",
+      "lat": 41.90216,
+      "lng": 12.45371,
+      "camera_count": 1,
+      "cameras": [
+        {
+          "id": "pubcam-vatican-city-piazza-san-pietro-sint-pieterplein",
+          "name": "Sint Pieterplein",
+          "meters": 302,
+          "source": "Public Webcam"
+        }
+      ],
+      "status": "1 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n3",
+      "date": "2027-01-04",
+      "node_name": "西班牙广场&台阶",
+      "lat": 41.90575,
+      "lng": 12.48212,
+      "camera_count": 3,
+      "cameras": [
+        {
+          "id": "sky-it-spagna",
+          "name": "Rome - Spanish Steps",
+          "meters": 51,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-trevi",
+          "name": "Rome - Trevi Fountain",
+          "meters": 548,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-pantheon",
+          "name": "Rome - Pantheon",
+          "meters": 905,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "3 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n4",
+      "date": "2027-01-04",
+      "node_name": "特拉维喷泉",
+      "lat": 41.90098,
+      "lng": 12.48328,
+      "camera_count": 4,
+      "cameras": [
+        {
+          "id": "sky-it-trevi",
+          "name": "Rome - Trevi Fountain",
+          "meters": 9,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-spagna",
+          "name": "Rome - Spanish Steps",
+          "meters": 549,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-pantheon",
+          "name": "Rome - Pantheon",
+          "meters": 591,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-navona",
+          "name": "Rome - Piazza Navona",
+          "meters": 865,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "4 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n5",
+      "date": "2027-01-04",
+      "node_name": "纳沃纳广场",
+      "lat": 41.89893,
+      "lng": 12.47312,
+      "camera_count": 3,
+      "cameras": [
+        {
+          "id": "sky-it-navona",
+          "name": "Rome - Piazza Navona",
+          "meters": 30,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-pantheon",
+          "name": "Rome - Pantheon",
+          "meters": 315,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-trevi",
+          "name": "Rome - Trevi Fountain",
+          "meters": 871,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "3 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n6",
+      "date": "2027-01-04",
+      "node_name": "罗马特米尼站",
+      "lat": 41.9012,
+      "lng": 12.50167,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n7",
+      "date": "2027-01-04",
+      "node_name": "佛罗伦萨坎波迪马尔泰站",
+      "lat": 43.7776,
+      "lng": 11.27667,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270104-n8",
+      "date": "2027-01-04",
+      "node_name": "Fiume Boutique Guest house",
+      "lat": 43.77661,
+      "lng": 11.2503,
+      "camera_count": 2,
+      "cameras": [
+        {
+          "id": "sky-it-signoria",
+          "name": "Florence - Piazza della Signoria",
+          "meters": 906,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-pontevecchio",
+          "name": "Florence - Ponte Vecchio",
+          "meters": 906,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "2 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270105-n1",
+      "date": "2027-01-05",
+      "node_name": "Fiume Boutique Guest house",
+      "lat": 43.77661,
+      "lng": 11.2503,
+      "camera_count": 2,
+      "cameras": [
+        {
+          "id": "sky-it-signoria",
+          "name": "Florence - Piazza della Signoria",
+          "meters": 906,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-pontevecchio",
+          "name": "Florence - Ponte Vecchio",
+          "meters": 906,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "2 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270106-n1",
+      "date": "2027-01-06",
+      "node_name": "Fiume Boutique Guest house 出发",
+      "lat": 43.77661,
+      "lng": 11.2503,
+      "camera_count": 2,
+      "cameras": [
+        {
+          "id": "sky-it-signoria",
+          "name": "Florence - Piazza della Signoria",
+          "meters": 906,
+          "source": "SkylineWebcams"
+        },
+        {
+          "id": "sky-it-pontevecchio",
+          "name": "Florence - Ponte Vecchio",
+          "meters": 906,
+          "source": "SkylineWebcams"
+        }
+      ],
+      "status": "2 个可显示的摄像头"
+    },
+    {
+      "node_id": "d20270106-n2",
+      "date": "2027-01-06",
+      "node_name": "佛罗伦萨新圣母车站",
+      "lat": 43.77757,
+      "lng": 11.24742,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270107-n1",
+      "date": "2027-01-07",
+      "node_name": "米兰中央车站",
+      "lat": 45.48588,
+      "lng": 9.20426,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270107-n2",
+      "date": "2027-01-07",
+      "node_name": "Spice Hotel Milano",
+      "lat": 45.48363,
+      "lng": 9.2047,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270108-n1",
+      "date": "2027-01-08",
+      "node_name": "Spice Hotel Milano",
+      "lat": 45.48363,
+      "lng": 9.2047,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270109-n1",
+      "date": "2027-01-09",
+      "node_name": "Spice Hotel Milano 出发",
+      "lat": 45.48363,
+      "lng": 9.2047,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270109-n2",
+      "date": "2027-01-09",
+      "node_name": "米兰马尔彭萨机场",
+      "lat": 45.62715,
+      "lng": 8.71125,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270110-n1",
+      "date": "2027-01-10",
+      "node_name": "上海浦东机场",
+      "lat": 31.14274,
+      "lng": 121.80411,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    },
+    {
+      "node_id": "d20270110-n2",
+      "date": "2027-01-10",
+      "node_name": "成都双流机场",
+      "lat": 30.55478,
+      "lng": 103.94791,
+      "camera_count": 0,
+      "cameras": [],
+      "status": "1 公里内没有可显示的摄像头"
+    }
+  ]
+}

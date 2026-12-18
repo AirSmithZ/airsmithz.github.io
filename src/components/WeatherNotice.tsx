@@ -1,14 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import skies from '../data/dayWeather.json';
-
-const file = skies as { mock?: unknown; note?: unknown };
-const mock = file.mock === true;
-const note = typeof file.note === 'string' ? file.note.trim() : '';
-
-/** 只有示意天气才提示。真预报没有 mock，按钮和说明都不出现。 */
-export function weatherIsMock(): boolean {
-  return mock && note.length > 0;
-}
+import { weatherIsMock, weatherNote } from '../sky';
 
 /** 电脑端一条说明。手机端和顶部功能按钮同一排，一枚告警图标，点开才看到同一句话。不是示意天气时两者都不出现。 */
 export function WeatherNotice({ variant }: { variant: 'desk' | 'phone' }) {
@@ -51,7 +42,7 @@ export function WeatherNotice({ variant }: { variant: 'desk' | 'phone' }) {
         <span className="wx-banner__mark" aria-hidden="true">
           !
         </span>
-        {note}
+        {weatherNote()}
       </p>
     );
   }
@@ -83,7 +74,7 @@ export function WeatherNotice({ variant }: { variant: 'desk' | 'phone' }) {
           <span className="wx-alert__flag" aria-hidden="true">
             注意
           </span>
-          {note}
+          {weatherNote()}
         </p>
       ) : null}
     </div>

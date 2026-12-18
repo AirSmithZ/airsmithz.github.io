@@ -504,7 +504,8 @@ const ExpenseSheet = memo(function ExpenseSheet({
             {scope === 'day' && day
               ? `${day.date.slice(5)} ${day.weekday} ${day.region ?? ''}`.trim()
               : `${doc.itinerary.days.length} 天`}
-            ，同行 {doc.travelers} 人。点一根柱只看这一天的合计。点一段颜色，明细只留这一类。
+            {doc.travelers > 0 ? `，同行 ${doc.travelers} 人` : ''}
+            。点一根柱只看这一天的合计。点一段颜色，明细只留这一类。
           </p>
         </div>
       </header>
@@ -711,7 +712,11 @@ const ExpenseSheet = memo(function ExpenseSheet({
         )}
         <p className="fine">
           没有花钱的日子留着空柱。免费项不画进图。再点一次已选的柱或颜色就取消。
-          {route.equivalent ? ` ${FX_NOTE}` : ' 这一档用原币种，不折算。'}
+          {route.equivalent
+            ? rows.some((row) => row.quote.currency !== 'CNY' && (row.quote.per_person != null || row.quote.party != null))
+              ? ` ${FX_NOTE}`
+              : ''
+            : ' 这一档用原币种，不折算。'}
           {unpricedStay ? ' 这一范围里有旅馆，但报价对不上入住日，没有数字，不画进住宿。' : ''}
         </p>
       </section>

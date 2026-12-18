@@ -121,8 +121,11 @@ export interface Doc {
 export type Scope = 'day' | 'all';
 export type PanelId = 'overview' | 'graph' | 'map' | 'cost';
 export type LayoutLock = 'auto' | 'portrait' | 'landscape';
-/** 两套行程。四人是现在这份，两人单独存，新西兰已换成皇后镇那几天。 */
+/** 澳新这一趟的两套人数。法国意大利是另一份行程，不按人数拆。 */
 export type PartySize = 4 | 2;
+
+/** 登录时选的是哪一份行程。 */
+export type TripId = 'anz' | 'jan';
 
 export interface EditorSession {
   token: number;
@@ -138,6 +141,7 @@ export interface UiState {
   selectedId: string | null;
   layoutLock: LayoutLock;
   party: PartySize;
+  trip: TripId;
   editor: EditorSession | null;
 }
 

@@ -7,6 +7,7 @@ import { blankNode, edgeModeWord, incomingEdge, previousInDay, stayParts, uid } 
 import { actions } from '../store';
 import { Check } from './Check';
 import { usePhotoZoomGesture } from './photoZoomGesture';
+import { NearbyCameras } from './NearbyCameras';
 import { SkeletonImage } from './Skeleton';
 
 function linkify(text: string) {
@@ -531,6 +532,7 @@ export function NodePanel({ doc, editor, selectedId, dayIndex, variant, onClose,
               ))}
             </ul>
           )}
+          <NearbyCameras lat={node.lat} lng={node.lng} />
           {(node.photos ?? []).length > 0 ? (
             <NodePhotos photos={node.photos ?? []} open={photoAt} onOpen={setPhotoAt} />
           ) : null}

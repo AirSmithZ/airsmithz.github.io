@@ -1,27 +1,31 @@
-import type { PartySize } from '../types';
+import { digestFromDays } from '../digest';
 import { digestForParty } from '../pairNz';
+import type { DayPlan, PartySize, TripId } from '../types';
 
-export function DigestBoard({ party }: { party: PartySize }) {
-  const stops = digestForParty(party);
+export function DigestBoard({ party, trip, days }: { party: PartySize; trip: TripId; days: DayPlan[] }) {
+  const fromDays = trip === 'jan';
+  const stops = fromDays ? digestFromDays(days) : digestForParty(party);
   const segments = stops.filter((stop) => stop.region !== '成都').length;
   return (
     <section className="digest digest--stage" aria-label="概览" data-testid="digest-board">
       <div className="digest__sheet">
         <header className="digest__head">
           <p className="digest__kicker">
-            <span>{party === 2 ? '24 天' : '21 天'}</span>
+            <span>{fromDays ? `${days.length} 天` : party === 2 ? '24 天' : '21 天'}</span>
             <span aria-hidden="true">·</span>
-            <span>{party === 2 ? `${segments} 段` : '9 段'}</span>
+            <span>{fromDays ? `${stops.length} 段` : party === 2 ? `${segments} 段` : '9 段'}</span>
           </p>
           <div className="digest__mast">
             <h2>概览</h2>
             <p className="digest__lede">
-              {party === 2 ? (
+              {fromDays ? (
+                <span>按当天主要停留的地方分段。</span>
+              ) : party === 2 ? (
                 <span>3 月 3 日从皇后镇离开。机票已按新日期查过，还没出票。</span>
               ) : (
                 <span>3 月 1 日 05:00 落到天府。</span>
               )}
-              <span>按当晚住下的地方分段。</span>
+              {fromDays ? null : <span>按当晚住下的地方分段。</span>}
             </p>
           </div>
         </header>

@@ -3,7 +3,6 @@ import { capturePointer } from './compat';
 import { createPortal } from 'react-dom';
 import { actions, useTrip } from './store';
 import { formatTripSpan } from './trip';
-import { PartySwitch } from './components/PartySwitch';
 import { DayStrip } from './components/DayStrip';
 import { WeatherNotice } from './components/WeatherNotice';
 import { DigestBoard } from './components/DigestBoard';
@@ -13,7 +12,8 @@ import { OverviewMatrix } from './components/OverviewMatrix';
 import { NodePanel } from './components/NodePanel';
 import { PrepBoard } from './components/PrepBoard';
 import { GuideBoard } from './components/GuideBoard';
-import { isGuideId, GUIDES, type GuideId } from './guides';
+import { isGuideId, type GuideId } from './guides';
+import { moreEntries } from './moreMenu';
 import { isPrepKind, type PrepKind } from './prep';
 import type { PanelId, Scope, TripEdge } from './types';
 import './desktop.css';
@@ -173,8 +173,9 @@ export function DesktopApp() {
             ✦
           </span>
           <div>
-            <h1 className="desk__title">澳新行程</h1>
+            <h1 className="desk__title">{doc.itinerary.title}</h1>
             <p className="desk__subtitle">
+              {ui.trip === 'anz' ? `${ui.party === 2 ? '两人' : '四人'} · ` : ''}
               {formatTripSpan(doc.itinerary.days)}
             </p>
             {doc.itinerary.meta.edition_note ? (
@@ -183,14 +184,10 @@ export function DesktopApp() {
           </div>
         </div>
         <div className="desk__header-actions">
-          <PartySwitch
-            party={ui.party}
-            disabled={Boolean(ui.editor)}
-            onChoose={(next) => {
-              setMenu(false);
-              actions.setParty(next);
-            }}
-          />
+          <button type="button" className="sign-out" onClick={() => actions.signOut()}>
+            登出
+          </button>
+          {moreEntries(ui.trip).length > 0 ? (
           <div className="menu-wrap">
             <button
               type="button"
@@ -202,69 +199,21 @@ export function DesktopApp() {
             </button>
             {menu ? (
               <div className="menu" role="menu">
-                <button
-                  type="button"
-                  data-testid="open-todo"
-                  onClick={() => {
-                    setMenu(false);
-                    setCollapsed(false);
-                    setSide('todo');
-                  }}
-                >
-                  <b>待办事项</b>
-                  <small>护照、签证、订票、取车，可勾选</small>
-                </button>
-                {GUIDES.map((guide) => (
+                {moreEntries(ui.trip).map((item) => (
                   <button
-                    key={guide.id}
+                    key={`${item.kind}-${item.id}`}
                     type="button"
-                    data-testid={`open-guide-${guide.id}`}
+                    data-testid={item.testId}
                     onClick={() => {
                       setMenu(false);
                       setCollapsed(false);
-                      setSide(guide.id);
+                      setSide(item.id);
                     }}
                   >
-                    <b>{guide.title}</b>
-                    <small>{guide.menuNote}</small>
+                    <b>{item.title}</b>
+                    <small>{item.note}</small>
                   </button>
                 ))}
-                <button
-                  type="button"
-                  data-testid="open-notes"
-                  onClick={() => {
-                    setMenu(false);
-                    setCollapsed(false);
-                    setSide('note');
-                  }}
-                >
-                  <b>参考信息</b>
-                  <small>断点、路上、电话和天气</small>
-                </button>
-                <button
-                  type="button"
-                  data-testid="open-pack"
-                  onClick={() => {
-                    setMenu(false);
-                    setCollapsed(false);
-                    setSide('pack');
-                  }}
-                >
-                  <b>携带物品</b>
-                  <small>要带的，以及不要塞进行李的</small>
-                </button>
-                <button
-                  type="button"
-                  data-testid="open-apps"
-                  onClick={() => {
-                    setMenu(false);
-                    setCollapsed(false);
-                    setSide('app');
-                  }}
-                >
-                  <b>要装的 App</b>
-                  <small>地图、翻译、公交、叫车和餐厅</small>
-                </button>
                 <button
                   type="button"
                   className="danger-item"
@@ -278,6 +227,7 @@ export function DesktopApp() {
               </div>
             ) : null}
           </div>
+          ) : null}
         </div>
       </header>
 
@@ -432,7 +382,7 @@ export function DesktopApp() {
           <WeatherNotice variant="desk" />
           <div className="desk__stage stage-view">
             <div className={`view view--front${stage === 'overview' ? '' : ' is-off'}`} data-testid="view-overview">
-              <DigestBoard party={ui.party} />
+              <DigestBoard party={ui.party} trip={ui.trip} days={doc.itinerary.days} />
             </div>
             <div className={`view view--front${stage === 'graph' ? '' : ' is-off'}`} data-testid="view-graph">
               {ui.scope === 'all' ? (
@@ -478,6 +428,7 @@ export function DesktopApp() {
                   includeCross={ui.scope === 'all'}
                   selectedId={ui.selectedId}
                   party={ui.party}
+                  nightSky={ui.trip === 'anz'}
                   onSelect={pickNode}
                 />
               </Suspense>
@@ -517,7 +468,7 @@ export function DesktopApp() {
             <div className="modal-back modal-back--center">
               <div className="modal" role="dialog" aria-label="恢复初始行程">
                 <h2>恢复初始行程</h2>
-                <p>{ui.party === 2 ? '两人' : '四人'}这一版在这台电脑上改过的站点会丢掉，换回最初写好的日子。</p>
+                <p>{ui.trip === 'jan' ? doc.itinerary.title : ui.party === 2 ? '两人' : '四人'}这一版在这台电脑上改过的站点会丢掉，换回最初写好的日子。</p>
                 <div className="btn-row">
                   <button
                     type="button"

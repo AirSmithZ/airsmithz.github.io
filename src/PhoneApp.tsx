@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { actions, useTrip } from './store';
 import { formatTripSpan } from './trip';
-import { PartySwitch } from './components/PartySwitch';
 import { DayStrip } from './components/DayStrip';
 import { WeatherNotice } from './components/WeatherNotice';
 import { DigestBoard } from './components/DigestBoard';
@@ -11,6 +10,7 @@ import { NodePanel } from './components/NodePanel';
 import { PrepBoard } from './components/PrepBoard';
 import { GuideBoard } from './components/GuideBoard';
 import { isGuideId, GUIDES, type GuideId } from './guides';
+import { moreEntries } from './moreMenu';
 import { isPrepKind, PREP_META, type PrepKind } from './prep';
 import { readViewportBox } from './compat';
 import { usePanelSwipe, usePortraitEdgeGuard } from './portraitGestures';
@@ -379,17 +379,10 @@ export function PhoneApp() {
       <header className="header" ref={headerRef}>
         <div className="header-scroll">
           <div className="brand">
-            <p className="eyebrow">ANZ</p>
-            <h1>澳新行程</h1>
+            <p className="eyebrow">{doc.itinerary.destination}</p>
+            <h1>{doc.itinerary.title}</h1>
+            {ui.trip === 'anz' ? <span className="brand-edition">{ui.party === 2 ? '两人' : '四人'}</span> : null}
             <small>{formatTripSpan(doc.itinerary.days)}</small>
-            <PartySwitch
-              party={ui.party}
-              disabled={Boolean(ui.editor)}
-              onChoose={(next) => {
-                setMenu(false);
-                actions.setParty(next);
-              }}
-            />
             {doc.itinerary.meta.edition_note ? <p className="brand-note">{doc.itinerary.meta.edition_note}</p> : null}
           </div>
           {land ? <PanelTabs panel={ui.panel} onChoose={choosePanel} /> : null}
@@ -398,6 +391,10 @@ export function PhoneApp() {
         <div className="header-tools">
           <WeatherNotice variant="phone" />
           <div className="header-end">
+            <button type="button" className="sign-out" onClick={() => actions.signOut()}>
+              登出
+            </button>
+            {moreEntries(ui.trip).length > 0 ? (
             <div className="menu-wrap">
               <button
                 type="button"
@@ -414,92 +411,37 @@ export function PhoneApp() {
               </button>
               {menu && (
                 <div className="menu" role="menu">
+                  {moreEntries(ui.trip).map((item) => (
+                    <button
+                      key={`${item.kind}-${item.id}`}
+                      type="button"
+                      data-testid={item.testId}
+                      onClick={() => {
+                        setMenu(false);
+                        actions.closeDetail();
+                        setDesk(false);
+                        setSide(item.id);
+                        if (land) setRailOpen(true);
+                      }}
+                    >
+                      <b>{item.title}</b>
+                      <small>{item.note}</small>
+                    </button>
+                  ))}
                   <button
-                type="button"
-                data-testid="open-todo"
-                onClick={() => {
-                  setMenu(false);
-                  actions.closeDetail();
-                  setDesk(false);
-                  setSide('todo');
-                  if (land) setRailOpen(true);
-                }}
-              >
-                <b>待办事项</b>
-                <small>护照、签证、订票、取车，可勾选</small>
-              </button>
-              {GUIDES.map((guide) => (
-                <button
-                  key={guide.id}
-                  type="button"
-                  data-testid={`open-guide-${guide.id}`}
-                  onClick={() => {
-                    setMenu(false);
-                    actions.closeDetail();
-                    setDesk(false);
-                    setSide(guide.id);
-                    if (land) setRailOpen(true);
-                  }}
-                >
-                  <b>{guide.title}</b>
-                  <small>{guide.menuNote}</small>
-                </button>
-              ))}
-              <button
-                type="button"
-                data-testid="open-notes"
-                onClick={() => {
-                  setMenu(false);
-                  actions.closeDetail();
-                  setDesk(false);
-                  setSide('note');
-                  if (land) setRailOpen(true);
-                }}
-              >
-                <b>参考信息</b>
-                <small>断点、路上、电话和天气</small>
-              </button>
-              <button
-                type="button"
-                data-testid="open-pack"
-                onClick={() => {
-                  setMenu(false);
-                  actions.closeDetail();
-                  setDesk(false);
-                  setSide('pack');
-                  if (land) setRailOpen(true);
-                }}
-              >
-                <b>携带物品</b>
-                <small>要带的，以及不要塞进行李的</small>
-              </button>
-              <button
-                type="button"
-                data-testid="open-apps"
-                onClick={() => {
-                  setMenu(false);
-                  actions.closeDetail();
-                  setDesk(false);
-                  setSide('app');
-                  if (land) setRailOpen(true);
-                }}
-              >
-                <b>要装的 App</b>
-                <small>地图、翻译、公交、叫车和餐厅</small>
-              </button>
-              <button
-                type="button"
-                className="danger-item"
-                onClick={() => {
-                  setMenu(false);
-                  setAskReset(true);
-                }}
-              >
-                恢复初始行程
-              </button>
+                    type="button"
+                    className="danger-item"
+                    onClick={() => {
+                      setMenu(false);
+                      setAskReset(true);
+                    }}
+                  >
+                    恢复初始行程
+                  </button>
                 </div>
               )}
             </div>
+            ) : null}
           </div>
         </div>
         {land ? null : <PanelTabs className="view-bar" panel={ui.panel} onChoose={choosePanel} />}
@@ -555,7 +497,7 @@ export function PhoneApp() {
           <div className="stage-view">
             {land || !showScope ? null : <ScopeTabs rail scope={ui.scope} onChoose={chooseScope} />}
             <div className={`view view--front${ui.panel === 'overview' ? '' : ' is-off'}`} data-testid="view-overview">
-              <DigestBoard party={ui.party} />
+              <DigestBoard party={ui.party} trip={ui.trip} days={doc.itinerary.days} />
             </div>
             <div className={`view view--front${ui.panel === 'graph' ? '' : ' is-off'}`} data-testid="view-graph">
               <FlowBoard
@@ -585,6 +527,7 @@ export function PhoneApp() {
                   includeCross={ui.scope === 'all'}
                   selectedId={ui.selectedId}
                   party={ui.party}
+                  nightSky={ui.trip === 'anz'}
                   onSelect={(id) => {
                     setSide(null);
                     actions.selectNode(id);
@@ -632,7 +575,7 @@ export function PhoneApp() {
       <PhoneDialog open={askReset} label="恢复初始行程" onClose={() => setAskReset(false)}>
         <div className="modal">
           <h2>恢复初始行程</h2>
-          <p>{ui.party === 2 ? '两人' : '四人'}这一版在这台手机上改过的站点会丢掉，换回最初写好的日子。</p>
+          <p>{ui.trip === 'jan' ? doc.itinerary.title : ui.party === 2 ? '两人' : '四人'}这一版在这台手机上改过的站点会丢掉，换回最初写好的日子。</p>
           <div className="btn-row">
             <button
               type="button"

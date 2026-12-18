@@ -3,7 +3,7 @@
  * 启动时若和 localStorage 的 anz-data-version 不一致，就清掉没被人手改过的内容缓存。
  * 界面偏好（侧栏宽度、总览列宽、当前天）不在这里。
  */
-export const DATA_VERSION = 42;
+export const DATA_VERSION = 45;
 
 const VERSION_KEY = 'anz-data-version';
 const MANUAL_KEY = 'anz-prep-manual';
@@ -13,6 +13,12 @@ export const DOC_KEY = 'anz-mobile-doc-v1';
 
 export function docKey(party: 4 | 2): string {
   return `anz-mobile-doc-v1-${party}`;
+}
+
+/** 法国意大利单独一条，不跟澳新的四人、两人混在一起。 */
+export function editionDocKey(edition: '4' | '2' | 'jan'): string {
+  if (edition === 'jan') return 'anz-mobile-doc-v1-jan';
+  return docKey(edition === '2' ? 2 : 4);
 }
 
 const PREP_KINDS = ['todo', 'note', 'pack', 'app'] as const;
@@ -76,7 +82,7 @@ export function ensureFreshSeed(): void {
   try {
     if (localStorage.getItem(VERSION_KEY) !== String(DATA_VERSION)) {
       const manual = readManual();
-      for (const key of [DOC_KEY, docKey(4), docKey(2)]) {
+      for (const key of [DOC_KEY, docKey(4), docKey(2), editionDocKey('jan')]) {
         const docRaw = localStorage.getItem(key);
         if (docRaw != null && !docIsManual(docRaw)) localStorage.removeItem(key);
       }

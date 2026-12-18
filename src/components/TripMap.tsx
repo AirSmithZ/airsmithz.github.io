@@ -12,6 +12,9 @@ import { nodeFace } from '../types';
 import { accuracyRing, buildMapModel, emptyCollection } from '../trip';
 import darkSky from '../data/nzDarkSky.json';
 import skyWatch from '../data/skyWatch.json';
+import { cameraGapNote, camerasNear, camerasNearPoints, formatDistance, nearbyMeters, nearestCamera, type CameraHit } from '../cctv';
+import { loadNightVerdicts, type NightVerdict, type SkyTone } from '../nightSky';
+import { CameraStill } from './CameraStill';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
@@ -102,6 +105,8 @@ interface TripMapProps {
   includeCross: boolean;
   selectedId: string | null;
   party: PartySize;
+  /** 澳新才有夜空保护区。别的行程不画、也不出示那一块。 */
+  nightSky?: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -219,7 +224,7 @@ interface Fix {
   accuracy: number;
 }
 
-export function TripMap({ active, days, atlas, crossEdges, includeCross, selectedId, party, onSelect }: TripMapProps) {
+export function TripMap({ active, days, atlas, crossEdges, includeCross, selectedId, party, nightSky = true, onSelect }: TripMapProps) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -235,7 +240,13 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
   const [leg, setLeg] = useState<MapLeg | null>(null);
   const [skyOn, setSkyOn] = useState(true);
   const [skyList, setSkyList] = useState(false);
+  const [skyVerdictsOpen, setSkyVerdictsOpen] = useState(false);
   const [sky, setSky] = useState<SkyHit | null>(null);
+  const [cam, setCam] = useState<CameraHit | null>(null);
+  const [hereCams, setHereCams] = useState(false);
+  const [viewKey, setViewKey] = useState(0);
+  const [nights, setNights] = useState<NightVerdict[]>([]);
+  const onCamRef = useRef<(next: CameraHit | null) => void>(() => {});
   const onLegRef = useRef<(next: MapLeg | null) => void>(() => {});
   const onSkyRef = useRef<(next: SkyHit | null) => void>(() => {});
   const legShown = useRef<MapLeg | null>(null);
@@ -244,6 +255,7 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
   onSelectRef.current = onSelect;
   onLegRef.current = setLeg;
   onSkyRef.current = setSky;
+  onCamRef.current = setCam;
 
   const partyRef = useRef(party);
   partyRef.current = party;
@@ -266,11 +278,16 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
     container.style.height = 'auto';
     let dead = false;
     let usedFallback = false;
+    const opener = nightSky
+      ? null
+      : days
+          .flatMap((day) => day.nodes)
+          .find((node) => Number.isFinite(node.lat) && Number.isFinite(node.lng) && !(node.lat === 0 && node.lng === 0));
     const map = new maplibregl.Map({
       container,
       style: STYLE_URL,
-      center: [145.5, -37.8],
-      zoom: 3.2,
+      center: opener ? [opener.lng, opener.lat] : [145.5, -37.8],
+      zoom: opener ? 4.2 : 3.2,
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
@@ -454,6 +471,40 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
         source: 'user-acc',
         paint: { 'line-color': '#4a9eff', 'line-width': 1 },
       });
+
+      map.addSource('nearby-cams', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'nearby-cams',
+        type: 'circle',
+        source: 'nearby-cams',
+        paint: {
+          'circle-radius': 7,
+          'circle-color': '#f59e0b',
+          'circle-stroke-width': 1.6,
+          'circle-stroke-color': '#fff7ed',
+        },
+      });
+      map.addLayer({
+        id: 'nearby-cam-labels',
+        type: 'symbol',
+        source: 'nearby-cams',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': LABEL_FONT,
+          'text-size': 11,
+          'text-offset': [0, 1.1],
+          'text-anchor': 'top',
+          'text-optional': true,
+        },
+        paint: {
+          'text-color': '#ffedd5',
+          'text-halo-color': 'rgba(7, 11, 16, 0.92)',
+          'text-halo-width': 1.2,
+        },
+      });
       map.addSource('nodes', { type: 'geojson', data: emptyCollection() });
       map.addLayer({
         id: 'nodes',
@@ -536,6 +587,25 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
         'lines-alt',
       ].filter((id) => map.getLayer(id));
       map.on('click', (event) => {
+        const camLayers = ['nearby-cams', 'nearby-cam-labels'].filter((id) => map.getLayer(id));
+        const camHit = camLayers.length ? map.queryRenderedFeatures(event.point, { layers: camLayers }) : [];
+        if (camHit[0]?.properties && typeof camHit[0].properties.id === 'string') {
+          const props = camHit[0].properties;
+          const geometry = camHit[0].geometry;
+          const coords = geometry && geometry.type === 'Point' ? geometry.coordinates : null;
+          onCamRef.current({
+            id: props.id,
+            name: typeof props.name === 'string' ? props.name : props.id,
+            source: typeof props.source === 'string' ? props.source : '',
+            meters: Number(props.meters) || 0,
+            lng: coords ? Number(coords[0]) : 0,
+            lat: coords ? Number(coords[1]) : 0,
+          });
+          onLegRef.current(null);
+          onSkyRef.current(null);
+          return;
+        }
+        onCamRef.current(null);
         const nodeHit = map.queryRenderedFeatures(event.point, { layers: nodeLayers });
         if (nodeHit.length > 0) {
           const id = nodeHit[0].properties?.id;
@@ -555,7 +625,7 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
         onLegRef.current(null);
         onSkyRef.current(skyHit[0] ? readSky(skyHit[0]) : null);
       });
-      for (const id of [...nodeLayers, ...lineLayers, 'watch-fill', 'watch-line', 'dark-fill', 'dark-line', 'dark-dash']) {
+      for (const id of [...nodeLayers, ...lineLayers, 'nearby-cams', 'nearby-cam-labels', 'watch-fill', 'watch-line', 'dark-fill', 'dark-line', 'dark-dash']) {
         map.on('mouseenter', id, () => {
           map.getCanvas().style.cursor = 'pointer';
         });
@@ -563,6 +633,7 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
           map.getCanvas().style.cursor = '';
         });
       }
+      map.on('moveend', () => setViewKey((value) => value + 1));
       map.resize();
       setStyleError(false);
       setReady(true);
@@ -698,11 +769,11 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const visibility = skyOn ? 'visible' : 'none';
+    const visibility = nightSky && skyOn ? 'visible' : 'none';
     for (const id of ['dark-fill', 'dark-line', 'dark-dash', 'dark-label', 'watch-fill', 'watch-line', 'watch-label']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
     }
-  }, [skyOn, ready]);
+  }, [skyOn, nightSky, ready]);
 
   function fitSky(id?: string) {
     const map = mapRef.current;
@@ -783,6 +854,116 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
     );
   }
 
+
+  const selectedPoint = model.located.find((point) => point.id === selectedId) ?? null;
+  const nodeCams = useMemo(() => {
+    if (!selectedPoint) return [];
+    return camerasNear(selectedPoint.lat, selectedPoint.lng);
+  }, [selectedPoint]);
+  const nodeNearest = useMemo(() => {
+    if (!selectedPoint) return null;
+    return nearestCamera(selectedPoint.lat, selectedPoint.lng);
+  }, [selectedPoint]);
+  const hereList = useMemo(() => {
+    if (!fix || !hereCams) return [];
+    return camerasNear(fix.lat, fix.lng);
+  }, [fix, hereCams]);
+  const areaCams = useMemo(() => {
+    const map = mapRef.current;
+    const tripNodes = (atlas ?? days).flatMap((day) => day.nodes).filter((node) => Number.isFinite(node.lat) && Number.isFinite(node.lng));
+    const points = tripNodes.filter((node) => {
+      if (!map || !ready) return true;
+      return map.getBounds().contains([node.lng, node.lat]);
+    });
+    const withSelected = selectedPoint && !points.some((node) => node.id === selectedPoint.id)
+      ? [...points, selectedPoint]
+      : points;
+    return camerasNearPoints(withSelected, nearbyMeters(), 120);
+    // viewKey 在地图移动结束后更新，用来重新取当前画面里的行程节点。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atlas, days, ready, viewKey, selectedPoint]);
+  const shownCams = useMemo(() => {
+    const merged = new Map<string, CameraHit>();
+    for (const camera of areaCams) merged.set(camera.id, camera);
+    if (hereCams) {
+      for (const camera of hereList) {
+        const prev = merged.get(camera.id);
+        if (!prev || camera.meters < prev.meters) merged.set(camera.id, camera);
+      }
+    }
+    return [...merged.values()];
+  }, [areaCams, hereCams, hereList]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const source = map.getSource('nearby-cams') as GeoJSONSource | undefined;
+    if (!source) return;
+    source.setData({
+      type: 'FeatureCollection',
+      features: shownCams.map((camera) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [camera.lng, camera.lat] },
+        properties: {
+          id: camera.id,
+          name: camera.name,
+          source: camera.source,
+          meters: Math.round(camera.meters),
+        },
+      })),
+    });
+  }, [shownCams, ready]);
+
+  useEffect(() => {
+    setCam(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!nightSky) {
+      setNights([]);
+      return;
+    }
+    let dead = false;
+    loadNightVerdicts(party).then((next) => {
+      if (!dead) setNights(next);
+    });
+    return () => {
+      dead = true;
+    };
+  }, [party, nightSky]);
+
+  const galaxyTone: SkyTone = nights.some((night) => night.galaxyTone === 'good')
+    ? 'good'
+    : nights.length > 0 && nights.every((night) => night.galaxyTone === 'low')
+      ? 'low'
+      : 'unknown';
+  const auroraTone: SkyTone = nights.some((night) => night.auroraTone === 'good')
+    ? 'good'
+    : nights.length > 0 && nights.every((night) => night.auroraTone === 'low')
+      ? 'low'
+      : 'unknown';
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !map.getLayer('watch-fill')) return;
+    const toneColor = (tone: SkyTone, good: string, base: string) =>
+      tone === 'good' ? good : tone === 'low' ? '#94a3b8' : base;
+    map.setPaintProperty('watch-fill', 'fill-color', [
+      'match',
+      ['get', 'kind'],
+      'aurora',
+      toneColor(auroraTone, '#34d399', '#5eead4'),
+      toneColor(galaxyTone, '#93c5fd', '#9eb6ff'),
+    ]);
+    map.setPaintProperty('watch-line', 'line-color', [
+      'match',
+      ['get', 'kind'],
+      'aurora',
+      toneColor(auroraTone, '#6ee7b7', '#99f6e4'),
+      toneColor(galaxyTone, '#dbeafe', '#dbe4ff'),
+    ]);
+  }, [galaxyTone, auroraTone, ready]);
+
   const selected = model.located.find((point) => point.id === selectedId);
 
   return (
@@ -793,8 +974,17 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
           {selected.name}
         </p>
       ) : null}
-      {skyOn ? (
+      {nightSky && skyOn ? (
         <section className="map-sky" aria-label="附近可看银河或极光的位置">
+          {selectedPoint ? (
+            <p className="map-sky__note">
+              {nodeCams.length > 0
+                ? `${selectedPoint.name} 附近 ${nearbyMeters() / 1000} 公里内有 ${nodeCams.length} 个摄像头，点橙色点可看画面。`
+                : `${selectedPoint.name} 附近 ${nearbyMeters() / 1000} 公里内没有摄像头${
+                    nodeNearest && nodeNearest.meters <= 50000 ? `，最近的是 ${nodeNearest.name}，约 ${formatDistance(nodeNearest.meters)}` : ''
+                  }。`}
+            </p>
+          ) : null}
           <div className="map-sky__bar">
             <button type="button" className="map-sky__title" aria-expanded={skyList} onClick={() => setSkyList((open) => !open)}>
               附近夜空
@@ -803,6 +993,32 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
               看附近
             </button>
           </div>
+          {nights.length > 0 ? (
+            <div className="map-sky__verdicts">
+              <button
+                type="button"
+                className="map-sky__fold"
+                aria-expanded={skyVerdictsOpen}
+                onClick={() => setSkyVerdictsOpen((open) => !open)}
+              >
+                <span>银河和极光 · {nights.length} 晚</span>
+                <span>{skyVerdictsOpen ? '收起' : '展开'}</span>
+              </button>
+              {skyVerdictsOpen ? (
+                <>
+                  {nights.map((night) => (
+                    <p key={night.date} className="map-sky__verdict" data-tone={night.galaxyTone}>
+                      <strong>{night.label}</strong>
+                      <span>{night.verdict}</span>
+                      <span>{night.galaxyText}</span>
+                      <span data-tone={night.auroraTone}>{night.auroraText}</span>
+                    </p>
+                  ))}
+                  <p className="map-sky__note">只给已有的观测点上色，不另画能见区域。云量来自 Open-Meteo，地磁来自 NOAA。预报还没到行程那晚时，显示未知。</p>
+                </>
+              ) : null}
+            </div>
+          ) : null}
           <div className="map-sky__near">
             {watches.features.map((feature) => (
               <button
@@ -915,6 +1131,7 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
             <button type="button" aria-label="看行程" title="看行程" onClick={fitTrip}>
               <ToolIcon name="fit" />
             </button>
+            {nightSky ? (
             <button
               type="button"
               className={skyOn ? 'is-on' : ''}
@@ -928,9 +1145,55 @@ export function TripMap({ active, days, atlas, crossEdges, includeCross, selecte
             >
               <ToolIcon name="sky" />
             </button>
+            ) : null}
           </>
         ) : null}
       </div>
+      {selectedPoint && (!nightSky || !skyOn) ? (
+        <p className="map-pill map-pill--cam">
+          {nodeCams.length > 0
+            ? `${selectedPoint.name} 附近 ${nearbyMeters() / 1000} 公里内有 ${nodeCams.length} 个摄像头，点橙色点可看画面。`
+            : `${selectedPoint.name} 附近 ${nearbyMeters() / 1000} 公里内没有摄像头${
+                nodeNearest && nodeNearest.meters <= 50000 ? `，最近的是 ${nodeNearest.name}，约 ${formatDistance(nodeNearest.meters)}` : ''
+              }。`}
+        </p>
+      ) : null}
+      {fix ? (
+        <button
+          type="button"
+          className={`map-cam-here${hereCams ? ' is-on' : ''}`}
+          onClick={() => setHereCams((on) => !on)}
+        >
+          {hereCams ? '收起当前位置附近的摄像头' : '看当前位置附近的摄像头'}
+        </button>
+      ) : null}
+      {hereCams && fix ? (
+        <section className="map-cam-list" aria-label="当前位置附近的摄像头">
+          {hereList.length === 0 ? (
+            <p>
+              定位坐标 {fix.lat.toFixed(5)}, {fix.lng.toFixed(5)} 的 {nearbyMeters() / 1000} 公里内没有这份数据里的摄像头。
+              {cameraGapNote()}
+            </p>
+          ) : (
+            hereList.map((camera) => (
+              <button key={camera.id} type="button" onClick={() => setCam(camera)}>
+                {camera.name} · {formatDistance(camera.meters)}
+              </button>
+            ))
+          )}
+        </section>
+      ) : null}
+      {cam ? (
+        <article className="map-leg map-cam-card" aria-live="polite">
+          <div className="map-leg__top">
+            <p className="map-leg__kicker">道路摄像头</p>
+            <button type="button" className="map-leg__close" onClick={() => setCam(null)}>
+              关闭
+            </button>
+          </div>
+          <CameraStill camera={cam} />
+        </article>
+      ) : null}
       {locNote ? <p className="map-pill">{locNote}</p> : null}
       {styleError ? (
         <p className="map-pill map-pill--warn">底图暂时没载入。行程点仍会标在图上，检查网络后再打开这一页。</p>

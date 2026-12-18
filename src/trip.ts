@@ -1,4 +1,5 @@
 import rawTrip from './data/anzTrip.json';
+import rawJan from './data/janTrip.json';
 import { applyPairAustralia } from './pairAustralia';
 import { applyPairCosts } from './pairCosts';
 import { applyPairDining } from './pairDining';
@@ -12,6 +13,7 @@ import {
   type Itinerary,
   type PartySize,
   type QuoteCurrency,
+  type TripId,
   type SaveNodeInput,
   type TransportMode,
   type TripEdge,
@@ -47,9 +49,19 @@ export function hasCoords(node: Pick<TripNode, 'lat' | 'lng'>): boolean {
 }
 
 /**
- * 四人用 anzTrip.json 原文。两人从同一份分出来：先 applyPairAustralia，再 applyPairNewZealand，最后 applyPairDining 与 applyPairDiningMore。
+ * 澳新四人用 anzTrip.json 原文。两人从同一份分出来：先 applyPairAustralia，再 applyPairNewZealand，最后 applyPairDining 与 applyPairDiningMore。
+ * 法国意大利用 janTrip.json，不走两人改写。
  */
-export function seedDoc(party: PartySize = 4): Doc {
+export function seedDoc(party: PartySize = 4, trip: TripId = 'anz'): Doc {
+  if (trip === 'jan') {
+    const itinerary = clone((rawJan as { itinerary: Itinerary }).itinerary);
+    return {
+      origin: 'seed',
+      savedAt: '',
+      travelers: 0,
+      itinerary,
+    };
+  }
   const itinerary = clone((rawTrip as { itinerary: Itinerary }).itinerary);
   itinerary.meta = { ...itinerary.meta, party };
   if (party === 2) {

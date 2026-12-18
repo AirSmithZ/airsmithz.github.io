@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import type { CostQuote, Doc, LayoutLock, PanelId, PartySize, SaveNodeInput, Scope, UiState } from './types';
-import { docKey, ensureFreshSeed } from './dataVersion';
+import { setActiveTrip } from './activeTrip';
+import { editionDocKey, ensureFreshSeed } from './dataVersion';
+import { editionId, type EditionId } from './tripCatalog';
+import type { CostQuote, Doc, LayoutLock, PanelId, PartySize, SaveNodeInput, Scope, TripId, UiState } from './types';
 import {
   applyAddDay,
   applyDelete,
@@ -14,6 +16,8 @@ import {
 } from './trip';
 
 const UI_KEY = 'anz-mobile-ui-v1';
+/** 旧版曾把登录写进 sessionStorage。现在登录只活在这一次打开的页面里，启动时清掉残留。 */
+const LEGACY_SESSION_KEY = 'anz-session-v1';
 
 const defaultUi = (): UiState => ({
   scope: 'day',
@@ -22,6 +26,7 @@ const defaultUi = (): UiState => ({
   selectedId: null,
   layoutLock: 'auto',
   party: 4,
+  trip: 'anz',
   editor: null,
 });
 
@@ -44,15 +49,26 @@ function writeJson(key: string, value: unknown): boolean {
   }
 }
 
+function clearLegacySession(): void {
+  try {
+    sessionStorage.removeItem(LEGACY_SESSION_KEY);
+  } catch {
+    /* 清不掉也不再读取它 */
+  }
+}
+
 function docLooksValid(value: Doc | null): value is Doc {
   return Boolean(value && value.itinerary && Array.isArray(value.itinerary.days) && value.itinerary.days.length > 0);
 }
 
-function loadEdition(party: PartySize): { doc: Doc; storageOk: boolean } {
-  const stored = readJson<Doc>(docKey(party));
+function loadEdition(id: EditionId): { doc: Doc; storageOk: boolean } {
+  const trip: TripId = id === 'jan' ? 'jan' : 'anz';
+  const party: PartySize = id === 'anz-2' ? 2 : 4;
+  const key = editionDocKey(id === 'jan' ? 'jan' : party === 2 ? '2' : '4');
+  const stored = readJson<Doc>(key);
   if (docLooksValid(stored)) return { doc: stored, storageOk: true };
-  const doc = seedDoc(party);
-  const storageOk = writeJson(docKey(party), doc);
+  const doc = seedDoc(party, trip);
+  const storageOk = writeJson(key, doc);
   return { doc, storageOk };
 }
 
@@ -68,13 +84,15 @@ function loadUi(doc: Doc, stored: Partial<UiState> | null): UiState {
     stored.layoutLock === 'portrait' || stored.layoutLock === 'landscape' || stored.layoutLock === 'auto'
       ? stored.layoutLock
       : 'auto';
-  const party: PartySize = stored.party === 2 ? 2 : 4;
+  const trip: TripId = stored.trip === 'jan' ? 'jan' : 'anz';
+  const party: PartySize = trip === 'jan' ? 4 : stored.party === 2 ? 2 : 4;
   return {
     ...base,
     panel,
     scope,
     layoutLock,
     party,
+    trip,
     dayIndex: clampDayIndex(doc, typeof stored.dayIndex === 'number' ? stored.dayIndex : 0),
     selectedId: typeof stored.selectedId === 'string' ? stored.selectedId : null,
     editor: null,
@@ -83,28 +101,60 @@ function loadUi(doc: Doc, stored: Partial<UiState> | null): UiState {
 
 ensureFreshSeed();
 const storedUi = readJson<Partial<UiState>>(UI_KEY);
+const openingTrip: TripId = storedUi?.trip === 'jan' ? 'jan' : 'anz';
 const openingParty: PartySize = storedUi?.party === 2 ? 2 : 4;
+setActiveTrip(openingTrip);
 const opened = {
-  4: loadEdition(4),
-  2: loadEdition(2),
+  'anz-4': loadEdition('anz-4'),
+  'anz-2': loadEdition('anz-2'),
+  jan: loadEdition('jan'),
 };
-const editions: Record<PartySize, Doc> = { 4: opened[4].doc, 2: opened[2].doc };
-let party: PartySize = openingParty;
-let doc = editions[party];
+const editions: Record<EditionId, Doc> = {
+  'anz-4': opened['anz-4'].doc,
+  'anz-2': opened['anz-2'].doc,
+  jan: opened.jan.doc,
+};
+let edition: EditionId = editionId(openingTrip, openingParty);
+let party: PartySize = openingTrip === 'jan' ? 4 : openingParty;
+let doc = editions[edition];
 let ui = loadUi(doc, storedUi);
-let storageOk = opened[4].storageOk && opened[2].storageOk;
-let snapshot = { doc, ui, storageOk };
+clearLegacySession();
+let signedIn = false;
+let storageOk = opened['anz-4'].storageOk && opened['anz-2'].storageOk && opened.jan.storageOk;
+let snapshot = { doc, ui, storageOk, signedIn };
 
 const listeners = new Set<() => void>();
 
 function emit(): void {
-  snapshot = { doc, ui, storageOk };
+  snapshot = { doc, ui, storageOk, signedIn };
   listeners.forEach((listener) => listener());
 }
 
+function adopt(nextTrip: TripId, nextParty: PartySize): void {
+  const nextEdition = editionId(nextTrip, nextParty);
+  const switched = nextEdition !== edition;
+  setActiveTrip(nextTrip);
+  edition = nextEdition;
+  party = nextTrip === 'jan' ? 4 : nextParty;
+  doc = editions[edition];
+  const selectedId =
+    !switched && ui.selectedId && doc.itinerary.days.some((day) => day.nodes.some((node) => node.id === ui.selectedId))
+      ? ui.selectedId
+      : null;
+  ui = {
+    ...ui,
+    party,
+    trip: nextTrip,
+    editor: null,
+    selectedId,
+    dayIndex: switched ? 0 : clampDayIndex(doc, ui.dayIndex),
+  };
+}
+
 function writeActive(): void {
-  editions[party] = doc;
-  storageOk = writeJson(docKey(party), doc);
+  editions[edition] = doc;
+  const key = editionDocKey(edition === 'jan' ? 'jan' : party === 2 ? '2' : '4');
+  storageOk = writeJson(key, doc);
 }
 
 function commitDoc(next: Doc): void {
@@ -163,22 +213,15 @@ export const actions = {
   setLayoutLock(layoutLock: LayoutLock) {
     commitUi({ ...ui, layoutLock });
   },
-  setParty(next: PartySize) {
-    if (next === party || ui.editor) return;
-    party = next;
-    doc = editions[party];
-    const selectedId =
-      ui.selectedId && doc.itinerary.days.some((day) => day.nodes.some((node) => node.id === ui.selectedId))
-        ? ui.selectedId
-        : null;
-    ui = {
-      ...ui,
-      party,
-      editor: null,
-      selectedId,
-      dayIndex: clampDayIndex(doc, ui.dayIndex),
-    };
+  signIn(nextTrip: TripId, nextParty: PartySize) {
+    adopt(nextTrip, nextParty);
+    signedIn = true;
     if (!writeJson(UI_KEY, ui)) storageOk = false;
+    emit();
+  },
+  signOut() {
+    signedIn = false;
+    if (ui.editor) ui = { ...ui, editor: null };
     emit();
   },
   beginCreate() {
@@ -274,9 +317,9 @@ export const actions = {
     commitDoc(applyExtras(doc, extras));
   },
   resetSeed() {
-    doc = seedDoc(party);
+    doc = seedDoc(party, ui.trip);
     writeActive();
-    ui = { ...defaultUi(), layoutLock: ui.layoutLock, party };
+    ui = { ...defaultUi(), layoutLock: ui.layoutLock, party, trip: ui.trip };
     writeJson(UI_KEY, ui);
     emit();
   },

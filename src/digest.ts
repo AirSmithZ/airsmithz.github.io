@@ -1,3 +1,5 @@
+import type { DayPlan } from './types';
+
 /** 游玩跟流程图同一批，按当晚住下的城市归段。图标用节点上的游玩种类。 */
 export interface DigestItem {
   icon: string;
@@ -141,3 +143,53 @@ export const DIGEST_STOPS: DigestStop[] = [
     ],
   },
 ];
+
+const REGION_COUNTRY: Record<string, string> = {
+  成都: '中国',
+  厦门: '中国',
+  上海: '中国',
+  香港: '中国',
+  巴黎: '法国',
+  罗马: '意大利',
+  索伦托: '意大利',
+  那不勒斯: '意大利',
+  庞贝: '意大利',
+  佛罗伦萨: '意大利',
+  米兰: '意大利',
+};
+
+function monthParts(iso: string): { month: number; day: number } {
+  const [, month, day] = iso.split('-');
+  return { month: Number(month), day: Number(day) };
+}
+
+function whenOf(days: DayPlan[]): string {
+  const start = monthParts(days[0].date);
+  const end = monthParts(days[days.length - 1].date);
+  if (start.month === end.month && start.day === end.day) return `${start.month} 月 ${start.day} 日`;
+  if (start.month === end.month) return `${start.month} 月 ${start.day}–${end.day} 日`;
+  return `${start.month} 月 ${start.day} 日 – ${end.month} 月 ${end.day} 日`;
+}
+
+function dayIcon(label: string): string {
+  if (label.includes('飞')) return '✈️';
+  if (label.includes('火车')) return '🚆';
+  return '📍';
+}
+
+/** 没有手写概览时，按当天主要停留的地方，把连续的同一城市收成一段。 */
+export function digestFromDays(days: DayPlan[]): DigestStop[] {
+  const groups: { region: string; days: DayPlan[] }[] = [];
+  for (const day of days) {
+    const region = day.region?.trim() || '其他';
+    const last = groups[groups.length - 1];
+    if (last && last.region === region) last.days.push(day);
+    else groups.push({ region, days: [day] });
+  }
+  return groups.map((group) => ({
+    region: group.region,
+    country: REGION_COUNTRY[group.region] ?? '',
+    when: whenOf(group.days),
+    items: group.days.map((day) => ({ icon: dayIcon(day.label), text: day.label })),
+  }));
+}
